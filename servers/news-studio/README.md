@@ -86,3 +86,15 @@ Nothing else leaves the machine. It reads feeds and article pages over HTTP and 
 ## AntiGem, if you want it there too (optional)
 
 AntiGem runs plugins inside the app and cannot start this process, so the phone route is its own package: the `news-studio` folder in this repository, installed as a ZIP from **Settings → Custom AntiGem Plugins**. Same behaviour, same guards, with state in the app's storage and drafts in `~/news-drafts`. If you would rather run this server on the phone, AntiGem can start it as a custom MCP server: **Settings → Claude Code (or OpenCode, Codex, Antigravity) → MCP servers → Custom server → stdio**, command `node`, argument the path to `news-mcp.mjs`.
+
+## Safety rules
+
+- It writes only inside its state directory, and a second draft with the same headline gets `-2` in its name instead of overwriting the first.
+- It holds no credentials and publishes nothing. There is no tool that can send, post or delete anything on a site.
+- A feed that returns HTML, a feed that 404s and a feed that hangs are each named in the result and do not stop the others.
+
+## What is tested, and what is not
+
+33 automated checks run the real server as a child process over stdio: the MCP handshake, `tools/list`, ping, an unknown method, a full run against a local fixture feed (add a source, pull, a second pull reporting nothing new, brief, read with truncation, draft written to disk with its header checked, a second draft colliding, queue counts, mark published), state surviving a process restart, the state directory moved by `--state` and by the environment variable, a page that is not a feed, and sentences for a bad URL, no sources, an unknown tool, a missing item, a bad status and a missing body. A line of garbage on stdin gets a parse error and the server keeps serving.
+
+Not tested: a live feed from a major publisher, which depends on their markup and their rate limits, and any page behind a login. Feed parsing covers RSS 2.0, RSS 1.0 (RDF) and Atom, which is what the format allows; a feed with unusual namespacing is the most likely thing to surprise it.
