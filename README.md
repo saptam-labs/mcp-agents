@@ -8,7 +8,7 @@ Everything follows the SDK as documented for AntiGem 2.0.4-beta.2. The repositor
 
 | Plugin | What it gives the agent | Why it earns a place |
 | --- | --- | --- |
-| **News Studio** (0.1.1) | `news_sources`, `news_pull`, `news_brief`, `news_read`, `news_draft`, `news_queue`, `news_mark` | The first studio, not a single tool: it owns the whole news loop from feed to finished draft file. Freshness-ranked, resumable, and it needs no publishing rights. |
+| **News Studio** (0.2.0) | `news_sources`, `news_pull`, `news_brief`, `news_read`, `news_draft`, `news_queue`, `news_mark` | The first studio, not a single tool: it owns the whole news loop from feed to finished draft file. Freshness-ranked, resumable, and it needs no publishing rights. |
 | **WordPress Drafts** (0.1.0) | `wp_setup`, `wp_status`, `wp_create_draft`, `wp_list_drafts`, `wp_forget` | The last step before a person: a News Studio draft becomes a WordPress draft through the REST API. Drafts only, by design and by code. |
 | **Phone Files** (0.1.0) | `list_files`, `read_file`, `write_file`, `file_info` over the terminal home, `~/` and `/sdcard` | The server's hands on disk. Notes, plans, logs and generated output survive a chat ending or the app restarting. Without it, every result lives only in the conversation. |
 | **Feed Reader** (0.1.0) | `fetch_feed`, `check_feed`, `list_feeds` for RSS and Atom | Watching sources without re-reading them. `check_feed` remembers what it has already reported, so a repeat call says what is genuinely new, which is what a news workflow needs. |
@@ -97,10 +97,22 @@ Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` f
 - **Feed Reader**: a real fetch of a live RSS feed returns the feed title, format and items; the first `check_feed` reports everything, the second reports 0 new; `list_feeds` records the check; a page that is not a feed returns a clear error.
 - **Webpage Reader**: a real fetch of example.com returns status 200, title "Example Domain" and 171 characters; bad URL, unknown tool and unreachable host return clean errors.
 - **JSON Tools**: query by dot and bracket path, out-of-range index, shape, and valid and invalid JSON all behave as described.
-- **News Studio**: against live feeds (Hacker News and BBC Technology) the pull returned ranked items with age and score, a second pull returned 0 new, the brief, read, draft, queue and mark steps all worked, the draft file was written with its front matter, and a dead host plus a non-feed URL were reported per source without stopping the pull.
+- **News Studio 0.2.0**: 43 automated checks, all passing, against live sources and a local fixture server. Covered: empty state, live Hacker News and BBC feeds, a source that hangs past the timeout while others still return, an HTML page posing as a feed, a 404 feed, a 500-item feed, a feed with no dates, a 200 KB article truncated at the cap, a 404 article, unicode and quoted headlines, a draft-name collision, two drafts at once, two pulls at once, the item-store ceiling, and every error message checked for being a sentence rather than a stack trace.
 - **WordPress Drafts**: mock REST server as described above; every tool and every error path behaved.
 
 **Not yet run inside AntiGem.** Nobody has installed these on a phone yet, so the first install is the real test. `chrome.antigem` file calls in particular are stubbed in the tests: they follow the documented contract, but only the app can prove them.
+
+### What only the app can prove
+
+These are documented behaviours that the worker relies on and that a Node stub cannot confirm:
+
+- that AntiGem's manifest parser accepts this package as written (the contract here is my reading of the SDK pages, checked field by field by a validator, not the app's own loader);
+- that `chrome.antigem.writeFile` creates the `~/news-drafts` directory when it is missing;
+- that `chrome.storage.local` keeps the queue across a reload, and how it behaves at its quota;
+- that the MCP bridge delivers `{type:"mcp_tool_call", tool, args}` and returns the reply exactly as documented, inside the 180 second deadline;
+- that the fetch available to a worker resolves the way Node's does for these feeds and pages (it is the Node host's fetch, without browser cookies).
+
+If any of those differs, the fix is in the worker and ships as a new version.
 
 ## Troubleshooting
 
