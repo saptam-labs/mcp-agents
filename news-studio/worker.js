@@ -91,6 +91,15 @@ function parseDate(value) {
   return Number.isFinite(time) ? time : 0;
 }
 
+async function fileExists(path) {
+  try {
+    await chrome.antigem.stat({ path: path });
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
 function clampInt(value, min, max, fallback) {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
@@ -203,8 +212,8 @@ async function fetchText(url) {
     const text = await response.text();
     return { ok: response.ok, status: response.status, url: response.url || url, contentType: (response.headers.get('content-type') || ''), text: text };
   } catch (err) {
-    if (err && err.name === 'AbortError') throw new Error('timed out after ' + FETCH_TIMEOUT_MS + ' ms');
-    throw new Error(String((err && err.message) || err));
+    if (err && err.name === 'AbortError') throw new Error('The request timed out after ' + FETCH_TIMEOUT_MS + ' ms');
+    throw new Error('The request failed: ' + String((err && err.message) || err));
   } finally {
     clearTimeout(timer);
   }
@@ -220,18 +229,18 @@ async function newsSources(args) {
       return { count: list.length, sources: list };
     }
     const url = typeof args.url === 'string' ? args.url.trim() : '';
-    if (!/^https?:\/\/[^\s]+$/i.test(url)) throw new Error('url must be an absolute http:// or https:// address');
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) throw new Error('The url must be an absolute http:// or https:// address');
 
     if (action === 'remove') {
       const next = list.filter((row) => row.url !== url);
-      if (next.length === list.length) throw new Error('that url is not in the source list');
+      if (next.length === list.length) throw new Error('That url is not in the source list');
       await writeSources(next);
       return { removed: url, count: next.length, sources: next };
     }
 
     if (action === 'add') {
-      if (list.some((row) => row.url === url)) throw new Error('that url is already a source');
-      if (list.length >= MAX_SOURCES) throw new Error('source limit reached (' + MAX_SOURCES + ')');
+      if (list.some((row) => row.url === url)) throw new Error('That url is already a source');
+      if (list.length >= MAX_SOURCES) throw new Error('Source limit reached (' + MAX_SOURCES + '). Remove one before adding another');
       const entry = {
         url: url,
         name: oneLine(args.name || url.replace(/^https?:\/\//, '').split('/')[0], 40),
@@ -243,7 +252,7 @@ async function newsSources(args) {
       return { added: entry, count: next.length };
     }
 
-    throw new Error('action must be list, add or remove');
+    throw new Error('Action must be list, add or remove');
   });
 }
 
@@ -274,15 +283,15 @@ async function newsPull(args) {
 
   const sources = await readSources();
   if (!sources.length) {
-    throw new Error('no sources yet: add one with news_sources {action:"add", url:"https://…", name:"…"}');
+    throw new Error('No sources yet: add one with news_sources {action:"add", url:"https://…", name:"…"}');
   }
 
   const now = Date.now();
   const results = await Promise.allSettled(sources.map(async (source) => {
     const response = await fetchText(source.url);
-    if (!response.ok) throw new Error('HTTP ' + response.status);
+    if (!response.ok) throw new Error('The feed returned HTTP ' + response.status);
     const parsed = parseFeed(response.text, perSource);
-    if (!parsed.items.length) throw new Error('no RSS items or Atom entries');
+    if (!parsed.items.length) throw new Error('No RSS items or Atom entries found: that address is not a feed, or the feed is empty');
     return { source: source, items: parsed.items, feedTitle: parsed.feedTitle };
   }));
 
@@ -351,7 +360,7 @@ async function newsPull(args) {
 async function newsBrief(args) {
   const count = clampInt(args.count, 1, 50, 8);
   const status = typeof args.status === 'string' && args.status ? args.status : 'new';
-  if (status !== 'all' && STATUSES.indexOf(status) === -1) throw new Error('status must be one of ' + STATUSES.concat(['all']).join(', '));
+  if (status !== 'all' && STATUSES.indexOf(status) === -1) throw new Error('Status must be one of ' + STATUSES.concat(['all']).join(', '));
 
   const state = await readState();
   const now = Date.now();
@@ -369,14 +378,17 @@ async function newsBrief(args) {
 
 async function newsRead(args) {
   const id = typeof args.id === 'string' ? args.id.trim() : '';
-  if (!id) throw new Error('id is required');
+  if (!id) throw new Error('An item id is required');
   const maxChars = clampInt(args.max_chars, 2000, 60000, 12000);
 
   const state = await readState();
   const item = state.items[id];
-  if (!item) throw new Error('no queued item with id ' + id + ' (call news_brief to see what is there)');
+  if (!item) throw new Error('No queued item with id ' + id + '. Call news_brief to see the ids that are in the queue');
 
   const response = await fetchText(item.link);
+  if (!response.ok) {
+    throw new Error('The page returned HTTP ' + response.status + ' for ' + item.link + ', so there is no article text to work from');
+  }
   const looksHtml = /html|xml/i.test(response.contentType) || /^\s*</.test(response.text.slice(0, 200));
   const fullText = looksHtml ? stripTags(response.text) : response.text.trim();
   const truncated = fullText.length > maxChars;
@@ -405,41 +417,50 @@ async function newsRead(args) {
 
 async function newsDraft(args) {
   const id = typeof args.id === 'string' ? args.id.trim() : '';
-  if (!id) throw new Error('id is required');
+  if (!id) throw new Error('An item id is required');
   const headline = oneLine(args.headline, 300);
-  if (!headline) throw new Error('headline is required');
+  if (!headline) throw new Error('A headline is required');
   const body = typeof args.body === 'string' ? args.body.trim() : '';
-  if (!body) throw new Error('body is required');
+  if (!body) throw new Error('A body is required');
   const tags = Array.isArray(args.tags) ? args.tags.filter((tag) => typeof tag === 'string' && tag.trim()).slice(0, 20) : [];
 
-  const state = await readState();
-  const item = state.items[id];
-  if (!item) throw new Error('no queued item with id ' + id);
+  // Serialised as a whole: two drafts at once must not race for the same file name.
+  return serial(async () => {
+    const state = await readState();
+    const item = state.items[id];
+    if (!item) throw new Error('No queued item with id ' + id + '. Call news_brief to see the ids that are in the queue');
 
-  const now = new Date();
-  const words = body.split(/\s+/).filter(Boolean).length;
-  const rule = '-'.repeat(60);
-  const header = [
-    'NEWS STUDIO DRAFT',
-    '',
-    'Headline: ' + headline,
-    'Source: ' + (item.source_name || ''),
-    'Feed: ' + (item.source_url || ''),
-    'Item: ' + (item.link || ''),
-    'Published: ' + (item.published || 'not given by the feed'),
-    'Drafted: ' + now.toISOString(),
-    'Tags: ' + (tags.length ? tags.join(', ') : 'none yet'),
-    'Image: ' + (oneLine(args.image_caption || '', 300) || 'none chosen yet'),
-    'Words: ' + words,
-    'Notes: ' + (oneLine(args.notes || '', 600) || 'none'),
-    rule,
-    ''
-  ].join('\n');
+    const now = new Date();
+    const words = body.split(/\s+/).filter(Boolean).length;
+    const rule = '-'.repeat(60);
+    const header = [
+      'NEWS STUDIO DRAFT',
+      '',
+      'Headline: ' + headline,
+      'Source: ' + (item.source_name || ''),
+      'Feed: ' + (item.source_url || ''),
+      'Item: ' + (item.link || ''),
+      'Published: ' + (item.published || 'not given by the feed'),
+      'Drafted: ' + now.toISOString(),
+      'Tags: ' + (tags.length ? tags.join(', ') : 'none yet'),
+      'Image: ' + (oneLine(args.image_caption || '', 300) || 'none chosen yet'),
+      'Words: ' + words,
+      'Notes: ' + (oneLine(args.notes || '', 600) || 'none'),
+      rule,
+      ''
+    ].join('\n');
 
-  const path = DRAFT_DIR + '/' + isoDay(now) + '-' + slugify(headline) + '.txt';
-  const written = await chrome.antigem.writeFile({ path: path, data: header + body + '\n', encoding: 'utf8' });
+    const baseName = DRAFT_DIR + '/' + isoDay(now) + '-' + slugify(headline);
+    let path = baseName + '.txt';
+    let attempt = 2;
+    while (await fileExists(path)) {
+      path = baseName + '-' + attempt + '.txt';
+      attempt += 1;
+      if (attempt > 50) throw new Error('Could not find a free draft file name for this headline');
+    }
 
-  await serial(async () => {
+    const written = await chrome.antigem.writeFile({ path: path, data: header + body + '\n', encoding: 'utf8' });
+
     const latest = await readState();
     if (latest.items[id]) {
       latest.items[id].status = 'drafted';
@@ -447,20 +468,20 @@ async function newsDraft(args) {
       latest.items[id].drafted_at = Date.now();
       await writeState(latest.items, latest.seen);
     }
-  });
 
-  return {
-    id: id,
-    path: written.path,
-    word_count: words,
-    tags: tags,
-    status: 'drafted'
-  };
+    return {
+      id: id,
+      path: written.path,
+      word_count: words,
+      tags: tags,
+      status: 'drafted'
+    };
+  });
 }
 
 async function newsQueue(args) {
   const status = typeof args.status === 'string' && args.status ? args.status : 'all';
-  if (status !== 'all' && STATUSES.indexOf(status) === -1) throw new Error('status must be one of ' + STATUSES.concat(['all']).join(', '));
+  if (status !== 'all' && STATUSES.indexOf(status) === -1) throw new Error('Status must be one of ' + STATUSES.concat(['all']).join(', '));
   const limit = clampInt(args.limit, 1, 100, 20);
 
   const state = await readState();
@@ -492,12 +513,12 @@ async function newsQueue(args) {
 async function newsMark(args) {
   const id = typeof args.id === 'string' ? args.id.trim() : '';
   const status = typeof args.status === 'string' ? args.status.trim() : '';
-  if (!id) throw new Error('id is required');
-  if (STATUSES.indexOf(status) === -1) throw new Error('status must be one of ' + STATUSES.join(', '));
+  if (!id) throw new Error('An item id is required');
+  if (STATUSES.indexOf(status) === -1) throw new Error('Status must be one of ' + STATUSES.join(', '));
 
   return serial(async () => {
     const state = await readState();
-    if (!state.items[id]) throw new Error('no queued item with id ' + id);
+    if (!state.items[id]) throw new Error('No queued item with id ' + id + '. Call news_brief to see the ids that are in the queue');
     state.items[id].status = status;
     state.items[id].status_changed_at = Date.now();
     await writeState(state.items, state.seen);
@@ -527,7 +548,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.type !== 'mcp_tool_call') return false;
   const handler = TOOLS[message.tool];
   if (!handler) {
-    sendResponse(failure('unknown tool: ' + String(message.tool)));
+    sendResponse(failure('Unknown tool: ' + String(message.tool)));
     return false;
   }
   Promise.resolve()
