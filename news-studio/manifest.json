@@ -2,12 +2,15 @@
   "manifest_version": 3,
   "id": "news-studio",
   "name": "News Studio",
-  "version": "0.1.0",
-  "description": "A news workflow for the phone: pull RSS and Atom sources, rank by freshness, read one item as clean text, draft it to a file in house format, and keep the queue so an unattended run resumes where it stopped.",
+  "version": "0.1.1",
+  "description": "A news workflow for the phone: pull RSS and Atom sources, rank by freshness, read one item as clean text, draft it to a plain-text file in house format, and keep the queue so an unattended run resumes where it stopped.",
   "background": {
     "service_worker": "worker.js"
   },
-  "permissions": ["storage", "antigemFiles"],
+  "permissions": [
+    "storage",
+    "antigemFiles"
+  ],
   "mcp_tools": [
     {
       "name": "news_sources",
@@ -15,10 +18,27 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "action": {"type": "string", "enum": ["list", "add", "remove"], "description": "What to do. Default list."},
-          "url": {"type": "string", "description": "Feed URL for add or remove."},
-          "name": {"type": "string", "description": "Short label shown in the brief, for add."},
-          "weight": {"type": "number", "description": "Ranking weight for add, 0.1 to 5. Default 1."}
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "add",
+              "remove"
+            ],
+            "description": "What to do. Default list."
+          },
+          "url": {
+            "type": "string",
+            "description": "Feed URL for add or remove."
+          },
+          "name": {
+            "type": "string",
+            "description": "Short label shown in the brief, for add."
+          },
+          "weight": {
+            "type": "number",
+            "description": "Ranking weight for add, 0.1 to 5. Default 1."
+          }
         },
         "additionalProperties": false
       }
@@ -29,9 +49,18 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "limit": {"type": "integer", "description": "How many ranked items to return, 1 to 50. Default 10."},
-          "max_age_hours": {"type": "number", "description": "Ignore items older than this. Default 36 hours."},
-          "per_source": {"type": "integer", "description": "Items to read from each feed per pull, 1 to 50. Default 10."}
+          "limit": {
+            "type": "integer",
+            "description": "How many ranked items to return, 1 to 50. Default 10."
+          },
+          "max_age_hours": {
+            "type": "number",
+            "description": "Ignore items older than this. Default 36 hours."
+          },
+          "per_source": {
+            "type": "integer",
+            "description": "Items to read from each feed per pull, 1 to 50. Default 10."
+          }
         },
         "additionalProperties": false
       }
@@ -42,8 +71,22 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "count": {"type": "integer", "description": "How many items, 1 to 50. Default 8."},
-          "status": {"type": "string", "enum": ["new", "read", "drafted", "skipped", "published", "all"], "description": "Which queue state to show. Default new."}
+          "count": {
+            "type": "integer",
+            "description": "How many items, 1 to 50. Default 8."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "read",
+              "drafted",
+              "skipped",
+              "published",
+              "all"
+            ],
+            "description": "Which queue state to show. Default new."
+          }
         },
         "additionalProperties": false
       }
@@ -54,27 +97,60 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "id": {"type": "string", "description": "Item id from news_pull or news_brief."},
-          "max_chars": {"type": "integer", "description": "Text cap, 2000 to 60000. Default 12000."}
+          "id": {
+            "type": "string",
+            "description": "Item id from news_pull or news_brief."
+          },
+          "max_chars": {
+            "type": "integer",
+            "description": "Text cap, 2000 to 60000. Default 12000."
+          }
         },
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "additionalProperties": false
       }
     },
     {
       "name": "news_draft",
-      "description": "Save a finished draft as a Markdown file on the phone with front matter (headline, source, link, tags, dates) and mark the item drafted. Returns the file path. The worker stores the draft, it does not write the prose.",
+      "description": "Save a finished draft as a plain-text file on the phone (readable in any text viewer, no Markdown app needed): a labelled header with headline, source, link, tags, dates and notes, then the body. Marks the item drafted. The worker stores the draft, it does not write the prose.",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "id": {"type": "string", "description": "Item id the draft is based on."},
-          "headline": {"type": "string", "description": "Headline as it should be published."},
-          "body": {"type": "string", "description": "The article body in Markdown, with its H2 sections."},
-          "tags": {"type": "array", "items": {"type": "string"}, "description": "Tags for the CMS."},
-          "image_caption": {"type": "string", "description": "Caption and credit for the image, if one is chosen."},
-          "notes": {"type": "string", "description": "What is unverified or still needs a check. Kept in the file, never published."}
+          "id": {
+            "type": "string",
+            "description": "Item id the draft is based on."
+          },
+          "headline": {
+            "type": "string",
+            "description": "Headline as it should be published."
+          },
+          "body": {
+            "type": "string",
+            "description": "The article body in Markdown, with its H2 sections."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tags for the CMS."
+          },
+          "image_caption": {
+            "type": "string",
+            "description": "Caption and credit for the image, if one is chosen."
+          },
+          "notes": {
+            "type": "string",
+            "description": "What is unverified or still needs a check. Kept in the file, never published."
+          }
         },
-        "required": ["id", "headline", "body"],
+        "required": [
+          "id",
+          "headline",
+          "body"
+        ],
         "additionalProperties": false
       }
     },
@@ -84,8 +160,22 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "status": {"type": "string", "enum": ["new", "read", "drafted", "skipped", "published", "all"], "description": "Filter. Default all."},
-          "limit": {"type": "integer", "description": "Maximum items to list, 1 to 100. Default 20."}
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "read",
+              "drafted",
+              "skipped",
+              "published",
+              "all"
+            ],
+            "description": "Filter. Default all."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum items to list, 1 to 100. Default 20."
+          }
         },
         "additionalProperties": false
       }
@@ -96,10 +186,26 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "id": {"type": "string", "description": "Item id."},
-          "status": {"type": "string", "enum": ["new", "read", "drafted", "skipped", "published"], "description": "New state."}
+          "id": {
+            "type": "string",
+            "description": "Item id."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "read",
+              "drafted",
+              "skipped",
+              "published"
+            ],
+            "description": "New state."
+          }
         },
-        "required": ["id", "status"],
+        "required": [
+          "id",
+          "status"
+        ],
         "additionalProperties": false
       }
     }
