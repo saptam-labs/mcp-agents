@@ -9,6 +9,7 @@ Everything follows the SDK as documented for AntiGem 2.0.4-beta.2. The repositor
 | Plugin | What it gives the agent | Why it earns a place |
 | --- | --- | --- |
 | **News Studio** | `news_sources`, `news_pull`, `news_brief`, `news_read`, `news_draft`, `news_queue`, `news_mark` | The first studio, not a single tool: it owns the whole news loop from feed to finished draft file. Freshness-ranked, resumable, and it needs no publishing rights. |
+| **WordPress Drafts** | `wp_setup`, `wp_status`, `wp_create_draft`, `wp_list_drafts`, `wp_forget` | The last step before a person: a News Studio draft becomes a WordPress draft through the REST API. Drafts only, by design and by code. |
 | **Phone Files** | `list_files`, `read_file`, `write_file`, `file_info` over the terminal home, `~/` and `/sdcard` | The server's hands on disk. Notes, plans, logs and generated output survive a chat ending or the app restarting. Without it, every result lives only in the conversation. |
 | **Feed Reader** | `fetch_feed`, `check_feed`, `list_feeds` for RSS and Atom | Watching sources without re-reading them. `check_feed` remembers what it has already reported, so a repeat call says what is genuinely new, which is what a news workflow needs. |
 | **Webpage Reader** | `fetch_page_text` for any http(s) URL | Turns a link into clean text with the title and status. Cheaper than opening the browser and far cheaper than pasting a page into the chat. |
@@ -32,6 +33,20 @@ The loop, and every step keeps state on the phone:
 Scoring is `weight / (1 + age_hours)^1.5`: an item six hours old at weight 1 scores about 0.06 against 1.0 for a fresh one. Items older than `max_age_hours` (default 36) never enter the queue.
 
 What it will not do: publish, hold credentials, or run while the app is closed. Alarms do not wake a stopped app, so "unattended" means the app is open and a run starts the loop; the stored state is what makes each run cheap and resumable.
+
+## WordPress Drafts: the last step before a person
+
+It reads the `.txt` drafts News Studio writes and creates them on the site as **drafts**. Publishing stays with the person who owns the account, every time.
+
+- `wp_setup` stores the site URL, username and application password on the phone, in this plugin's own storage. Prefer `app_password_file`, which reads the password from a file so it never passes through the conversation. Nothing is baked into the plugin, and without it every other tool stops and says so.
+- `wp_status` reports whether the site answers and which user the credentials belong to.
+- `wp_create_draft` takes a draft path: `Headline:` becomes the title, `##` sections become `h2`, `- ` lines become a list, `Tags:` are matched or created, `Notes:` never leaves the phone. If a post with that slug already exists it says so and creates nothing.
+- `wp_list_drafts` shows what is already waiting on the site.
+- `wp_forget` removes the stored credentials.
+
+The limit is in the code, not only in the docs: the only status the worker ever sends is `draft`, and after creating a post it reads it back and refuses to report success unless the site says `draft`. If the site ever reports anything else, it stops and says so.
+
+**Tested against a mock, not a real WordPress.** No PHP on the test machine, so I could not stand one up; instead I ran it against a local HTTP server implementing the documented REST endpoints (`/users/me`, `/posts` with slug and status filters, `POST /posts`, `/posts/<id>`, `/tags`), with Basic auth enforced. Every path was exercised: no credentials, setup from a password file, status, create, duplicate refusal, listing, a rejected password (401), a post that comes back as `publish` (the guard fires), a file with no headline, and a missing file. It has not been pointed at businessupturn.com or any live site.
 
 ## What a plugin is, in AntiGem's model
 
@@ -83,6 +98,7 @@ Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` f
 - **Webpage Reader**: a real fetch of example.com returns status 200, title "Example Domain" and 171 characters; bad URL, unknown tool and unreachable host return clean errors.
 - **JSON Tools**: query by dot and bracket path, out-of-range index, shape, and valid and invalid JSON all behave as described.
 - **News Studio**: against live feeds (Hacker News and BBC Technology) the pull returned ranked items with age and score, a second pull returned 0 new, the brief, read, draft, queue and mark steps all worked, the draft file was written with its front matter, and a dead host plus a non-feed URL were reported per source without stopping the pull.
+- **WordPress Drafts**: mock REST server as described above; every tool and every error path behaved.
 
 **Not yet run inside AntiGem.** Nobody has installed these on a phone yet, so the first install is the real test. `chrome.antigem` file calls in particular are stubbed in the tests: they follow the documented contract, but only the app can prove them.
 
@@ -108,6 +124,10 @@ Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` f
 
 ```
 antigem-plugins.json          index: name, plugins[{path,id,name,version,description}]
+wp-drafts/
+  manifest.json               5 tools, permissions: storage + antigemFiles, drafts only
+  worker.js
+  skills/wp-drafts.md
 news-studio/
   manifest.json               7 tools, permissions: storage + antigemFiles
   worker.js
