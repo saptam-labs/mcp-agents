@@ -38,6 +38,12 @@ const BUNDLES = [
     out: 'servers/json-tools/json-mcp.mjs'
   },
   {
+    name: 'phone-files',
+    core: 'packages/files-core/index.js',
+    template: 'servers/phone-files/bundle.template.js',
+    out: 'servers/phone-files/files-mcp.mjs'
+  },
+  {
     name: 'youtube-studio',
     core: 'packages/youtube-core/index.js',
     template: 'servers/youtube-studio/bundle.template.js',
