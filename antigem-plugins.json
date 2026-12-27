@@ -5,8 +5,8 @@
       "path": "news-studio",
       "id": "news-studio",
       "name": "News Studio",
-      "version": "0.1.0",
-      "description": "The news workflow end to end: pull sources, rank by freshness, read one item, draft it to a file, keep the queue so an unattended run resumes where it stopped."
+      "version": "0.1.1",
+      "description": "The news workflow end to end: pull sources, rank by freshness, read one item, draft it to a plain-text file, keep the queue so an unattended run resumes where it stopped."
     },
     {
       "path": "phone-files",
