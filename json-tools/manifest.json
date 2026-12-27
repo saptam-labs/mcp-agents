@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "id": "json-tools",
+  "name": "JSON Tools",
+  "version": "0.1.0",
+  "description": "Query, inspect and validate JSON without printing the whole document, so an agent can work with large API responses and configs on a phone without filling its context.",
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "mcp_tools": [
+    {
+      "name": "json_query",
+      "description": "Return one value from a JSON document by path, for example items[0].name or config.retries. Accepts dot and bracket paths. The result is capped at 20000 characters with a truncation flag.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "The JSON document as a string."},
+          "path": {"type": "string", "description": "Path to the value: keys separated by dots, arrays with [index]. Empty string returns the whole document."}
+        },
+        "required": ["text", "path"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "json_shape",
+      "description": "Describe the structure of a JSON document instead of its content: keys and their types, array lengths, and one sample element per array. Use it to understand a large payload cheaply.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "The JSON document as a string."},
+          "depth": {"type": "integer", "description": "How deep to describe, 1 to 6. Default 3."}
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "json_validate",
+      "description": "Check that a string is valid JSON and report the parse error and its position when it is not.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "The text to check."}
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
