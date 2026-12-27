@@ -8,12 +8,30 @@ Everything follows the SDK as documented for AntiGem 2.0.4-beta.2. The repositor
 
 | Plugin | What it gives the agent | Why it earns a place |
 | --- | --- | --- |
+| **News Studio** | `news_sources`, `news_pull`, `news_brief`, `news_read`, `news_draft`, `news_queue`, `news_mark` | The first studio, not a single tool: it owns the whole news loop from feed to finished draft file. Freshness-ranked, resumable, and it needs no publishing rights. |
 | **Phone Files** | `list_files`, `read_file`, `write_file`, `file_info` over the terminal home, `~/` and `/sdcard` | The server's hands on disk. Notes, plans, logs and generated output survive a chat ending or the app restarting. Without it, every result lives only in the conversation. |
 | **Feed Reader** | `fetch_feed`, `check_feed`, `list_feeds` for RSS and Atom | Watching sources without re-reading them. `check_feed` remembers what it has already reported, so a repeat call says what is genuinely new, which is what a news workflow needs. |
 | **Webpage Reader** | `fetch_page_text` for any http(s) URL | Turns a link into clean text with the title and status. Cheaper than opening the browser and far cheaper than pasting a page into the chat. |
 | **JSON Tools** | `json_query`, `json_shape`, `json_validate` | Context economy. Ask for one field or the shape of a 200 KB response instead of pouring it into the conversation. |
 
 Each plugin also ships a **skill**: a Markdown guide the agent reads only when it needs it, so it knows the limits without being told every time.
+
+## News Studio: the first studio
+
+The four primitives below are a base layer. News Studio is what a studio looks like on top of them: one plugin that owns a workflow rather than one tool call.
+
+The loop, and every step keeps state on the phone:
+
+1. `news_sources` sets up the feeds, each with a weight.
+2. `news_pull` fetches them all, drops anything it has seen before, and returns the freshest items ranked by age and weight, with `age_minutes`. One dead feed does not stop the others; it comes back in `sources_failed`.
+3. `news_brief` gives the queue with no network at all, which is what a repeated run should start with.
+4. `news_read` fetches one item and returns its text, and marks it read. Every claim in the draft has to come from there.
+5. The agent writes the article, then `news_draft` saves it to `~/news-drafts/<date>-<slug>.md` with front matter (headline, source, item URL, tags, image caption, notes, word count) and marks it drafted.
+6. `news_mark` and `news_queue` keep the run honest about what was skipped, drafted or published, so the next run does not redo it.
+
+Scoring is `weight / (1 + age_hours)^1.5`: an item six hours old at weight 1 scores about 0.06 against 1.0 for a fresh one. Items older than `max_age_hours` (default 36) never enter the queue.
+
+What it will not do: publish, hold credentials, or run while the app is closed. Alarms do not wake a stopped app, so "unattended" means the app is open and a run starts the loop; the stored state is what makes each run cheap and resumable.
 
 ## What a plugin is, in AntiGem's model
 
@@ -64,6 +82,7 @@ Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` f
 - **Feed Reader**: a real fetch of a live RSS feed returns the feed title, format and items; the first `check_feed` reports everything, the second reports 0 new; `list_feeds` records the check; a page that is not a feed returns a clear error.
 - **Webpage Reader**: a real fetch of example.com returns status 200, title "Example Domain" and 171 characters; bad URL, unknown tool and unreachable host return clean errors.
 - **JSON Tools**: query by dot and bracket path, out-of-range index, shape, and valid and invalid JSON all behave as described.
+- **News Studio**: against live feeds (Hacker News and BBC Technology) the pull returned ranked items with age and score, a second pull returned 0 new, the brief, read, draft, queue and mark steps all worked, the draft file was written with its front matter, and a dead host plus a non-feed URL were reported per source without stopping the pull.
 
 **Not yet run inside AntiGem.** Nobody has installed these on a phone yet, so the first install is the real test. `chrome.antigem` file calls in particular are stubbed in the tests: they follow the documented contract, but only the app can prove them.
 
@@ -89,6 +108,10 @@ Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` f
 
 ```
 antigem-plugins.json          index: name, plugins[{path,id,name,version,description}]
+news-studio/
+  manifest.json               7 tools, permissions: storage + antigemFiles
+  worker.js
+  skills/news-studio.md       the loop and the house rules
 phone-files/
   manifest.json               id, name, version, permissions: antigemFiles, mcp_tools
   worker.js
