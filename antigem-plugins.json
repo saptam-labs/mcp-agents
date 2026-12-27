@@ -42,6 +42,13 @@
       "name": "WordPress Drafts",
       "version": "0.2.0",
       "description": "Creates a WordPress draft from a News Studio .txt draft through the REST API. Drafts only: no publish path, and every created post is read back to confirm it is still a draft."
+    },
+    {
+      "path": "youtube-studio",
+      "id": "youtube-studio",
+      "name": "YouTube Studio",
+      "version": "0.1.0",
+      "description": "Run a YouTube channel from the phone: channel overview, search, private uploads with title, description, tags and thumbnail, metadata edits, scheduling, single-video deletion, and an audit that returns concrete fixes."
     }
   ]
 }
