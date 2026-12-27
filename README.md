@@ -1,6 +1,6 @@
 # MCP servers for AI agents
 
-Seven small MCP servers that give an AI agent something real to do: read feeds, save drafts, fetch a page as text, query a JSON blob, run a YouTube channel, or work with files without losing one. Each one is a single file. Node 18 or newer is the only requirement: no npm, no build step, no configuration.
+Eight small MCP servers that give an AI agent something real to do: read feeds, save drafts, fetch a page as text, query a JSON blob, run a YouTube channel, or work with files without losing one. Each one is a single file. Node 18 or newer is the only requirement: no npm, no build step, no configuration.
 
 They run on a laptop, a server or a phone, and in any MCP client: Claude Desktop, Codex, Cursor, AntiGem, Antigravity, or anything else that can start a stdio MCP server.
 
@@ -15,6 +15,7 @@ They run on a laptop, a server or a phone, and in any MCP client: Claude Desktop
 | **[Feed Reader](servers/feed-reader/README.md)** | RSS, RDF and Atom as items, plus a check that returns only what is new since last time. | `node servers/feed-reader/feed-mcp.mjs` |
 | **[WordPress Drafts](servers/wp-drafts/README.md)** | A plain-text draft file becomes a draft on your WordPress site, read back to confirm it is still a draft. | `node servers/wp-drafts/wp-mcp.mjs` |
 | **[Phone Files](servers/phone-files/README.md)** | Files with a guard: never replaces an existing file unless told to, and flags a write that did not finish. | `node servers/phone-files/files-mcp.mjs` |
+| **[MCP Doctor](servers/mcp-doctor/README.md)** | Finds the MCP configs on a machine, starts each server once, and reports what is dead, wasteful or unsafe: missing packages, servers that never answer, tools with no schema, a read-only hint on a delete tool, duplicate tool names, and the token cost of a tool surface. | `node servers/mcp-doctor/doctor-mcp.mjs` |
 
 Two need a setting to work: WordPress Drafts needs your site and an application password, and YouTube Studio needs a one-time Google authorisation. The other five need nothing at all.
 
@@ -109,7 +110,8 @@ Every server is run as a real child process over stdio by its own test suite, an
 | WordPress Drafts | 34 |
 | YouTube Studio | 35 |
 | Phone Files | 24 |
-| All seven | 21 protocol-compliance checks each, 147 in total |
+| MCP Doctor | 25 protocol + 40 fixture |
+| All eight | 25 protocol-compliance checks for MCP Doctor, 21 for the rest, 172 in total |
 
 Client verification, stated plainly: the official MCP TypeScript SDK client connects to all seven, lists their tools and runs real calls, and a raw JSON-RPC client runs the protocol checks. Claude Desktop, Codex, Cursor and Antigravity have not been clicked through on a real machine; the install guides say so where it matters. Every transcript in `docs/transcripts` is output from a real run.
 
@@ -134,113 +136,6 @@ The four primitives below are a base layer. News Studio is what a studio looks l
 The loop, and every step keeps state on the phone:
 
 1. `news_sources` sets up the feeds, each with a weight.
-2. `news_pull` fetches them all, drops anything it has seen before, and returns the freshest items ranked by age and weight, with `age_minutes`. One dead feed does not stop the others; it comes back in `sources_failed`.
-3. `news_brief` gives the queue with no network at all, which is what a repeated run should start with.
-4. `news_read` fetches one item and returns its text, and marks it read. Every claim in the draft has to come from there.
-5. The agent writes the article, then `news_draft` saves it to `~/news-drafts/<date>-<slug>.txt`: a labelled header (headline, source, feed, item URL, published, drafted, tags, image, words, notes), a rule, then the body with its `##` sections. Plain text, so any phone text viewer opens it, and the item is marked drafted.
-6. `news_mark` and `news_queue` keep the run honest about what was skipped, drafted or published, so the next run does not redo it.
-
-Scoring is `weight / (1 + age_hours)^1.5`: an item six hours old at weight 1 scores about 0.06 against 1.0 for a fresh one. Items older than `max_age_hours` (default 36) never enter the queue.
-
-What it will not do: publish, hold credentials, or run while the app is closed. Alarms do not wake a stopped app, so "unattended" means the app is open and a run starts the loop; the stored state is what makes each run cheap and resumable.
-
-## WordPress Drafts: the last step before a person
-
-It reads the `.txt` drafts News Studio writes and creates them on the site as **drafts**. Publishing stays with the person who owns the account, every time.
-
-- `wp_setup` stores the site URL, username and application password on the phone, in this plugin's own storage. Prefer `app_password_file`, which reads the password from a file so it never passes through the conversation. Nothing is baked into the plugin, and without it every other tool stops and says so.
-- `wp_status` reports whether the site answers and which user the credentials belong to.
-- `wp_create_draft` takes a draft path: `Headline:` becomes the title, `##` sections become `h2`, `- ` lines become a list, `Tags:` are matched or created, `Notes:` never leaves the phone. If a post with that slug already exists it says so and creates nothing.
-- `wp_list_drafts` shows what is already waiting on the site.
-- `wp_forget` removes the stored credentials.
-
-The limit is in the code, not only in the docs: the only status the worker ever sends is `draft`, and after creating a post it reads it back and refuses to report success unless the site says `draft`. If the site ever reports anything else, it stops and says so.
-
-**When a create is not answered, it says so instead of asking for a retry.** Three outcomes, and the wording matters because a wrong one makes a person create the post twice:
-
-- created and read back as a draft: success, with the edit link.
-- created, but the read-back failed or timed out: `created: true, verified: false`, with the edit link and "do not create it again".
-- the create request itself never answered: `created: "unknown"`, with the draft list link and an instruction to check for that slug before doing anything else. Nothing is retried automatically.
-
-**Tested against a mock, not a real WordPress.** No PHP on the test machine, so I could not stand one up; instead I ran it against a local HTTP server implementing the documented REST endpoints (`/users/me`, `/posts` with slug and status filters, `POST /posts`, `/posts/<id>`, `/tags`), with Basic auth enforced. Every path was exercised: no credentials, setup from a password file, status, create, duplicate refusal, listing, a rejected password (401), a post that comes back as `publish` (the guard fires), a file with no headline, and a missing file. It has not been pointed at any live site.
-
-## YouTube Studio: the channel, from the phone
-
-The other six work on text and files. This one runs a channel, and it is the first plugin here that can spend something that does not come back.
-
-**Connection.** A Google OAuth client that he creates once in his own Cloud project, then a device code he types on any device with a browser. Free, no card, no billing account. The click order is in `skills/setup.md`, inside the plugin, so the guide travels with the code. The client secret is downloaded as a file and read off the phone; it never passes through the chat.
-
-**Private, in code.** `upload_video` sends `privacyStatus: private`, refuses `public` and `unlisted` with a sentence, refuses a smuggled privacy field, and no tool changes a video's privacy. After the upload it reads the video back and reports success only when YouTube says private; if the read-back fails it says the video exists and not to upload it again.
-
-**Deletion is the only irreversible call.** It needs the video's exact current title as confirmation, takes one id per call, refuses lists and bulk flags, and returns the id and title it deleted and logs them on the phone.
-
-**Scheduling is the one deliberate exception.** A publish time makes YouTube publish by itself, so it needs the exact title plus the word `yes-publish-at-this-time`, refuses any time in the past, and says plainly that YouTube will publish it at that minute.
-
-**Big uploads.** The worker reads the file, opens a resumable session, and pushes 4 MB chunks inside a 140 second budget. A 40 MB Short on a slow connection therefore comes back as `uploading: true` with a byte count, and `upload_continue` asks YouTube how much arrived and carries on from there. Nothing is sent twice and he is never told to upload again.
-
-**Quota, in the live numbers.** Uploads have their own bucket: 100 a day, 100 a minute. Search has its own 100 a day. Everything else shares 10,000 units a day, where a read is 1, an edit 50, a thumbnail 50 and a delete 50. That is roughly 100 uploads and 200 edits a day before anything runs out, which no one reaches by hand. The day resets at midnight Pacific, which is 1:30 PM India time.
-
-**What it cannot do.** Uploading needs the whole file read into the worker as one base64 string first, and no documentation says what size the phone will take; that is the first thing to watch on install. The API also cannot tell a custom thumbnail from an automatic one, so the audit says that rather than guessing. And it will not publish for him: that was the point.
-
-0.1.0 is its first release, and it went through the same pass as the other six before shipping.
-
-## What a plugin is, in AntiGem's model
-
-A plugin is a folder (or a ZIP of one) that AntiGem runs in its own JavaScript host on the phone. It is also an MCP server: each installed plugin gets its own endpoint at `http://127.0.0.1:8867/mcp?extension=<id>`, and the app's **Custom Plugin MCP** preset connects one agent to one plugin.
-
-```
-Agent ──MCP──► Custom Plugin MCP ──► plugin's worker (plugin host) ──► files, network, storage
-```
-
-A plugin needs:
-
-- `manifest.json` at the top of the folder: `manifest_version: 3`, a stable `id`, a non-empty `name`, a `version`, and either `mcp_tools` (a non-empty array of `{name, description, inputSchema}`) or a `skills/*.md` guide.
-- `background.service_worker` pointing at the worker file when it has tools. Add `"type": "module"` if the worker uses ES imports.
-- Only the permissions it really uses: `storage`, `antigemFiles`, and so on.
-
-The worker receives `{type: "mcp_tool_call", tool, args}` through `chrome.runtime.onMessage` and replies through `sendResponse` (return `true` to keep the channel open for an async reply). It has `chrome`, `fetch`, timers and `chrome.storage`, and no DOM: no `document`, no `window`, no `localStorage`, no `require`. Validate arguments inside the worker, because the host does not check them against `inputSchema`. The per-call deadline is 180 seconds.
-
-## Install, on the phone
-
-The app reads plugin **repositories** only from public GitHub repositories. If this repository is private, use the ZIP route; once it is public, the repository route works and gives updates in one tap.
-
-**Route A, ZIP (works either way):**
-
-1. Get the ZIP for the plugin you want: each plugin folder zips separately, with `manifest.json` at the top of the ZIP.
-2. In AntiGem: **☰ → Settings → Custom AntiGem Plugins → Install ZIP**.
-3. Pick the ZIP, choose a folder name (use the plugin's id: `phone-files`, `feed-reader`, `webpage-reader`, `json-tools`).
-4. The plugin starts immediately. No app restart.
-
-**Route B, as a repository (after the repository is public):**
-
-1. Make this repository public.
-2. In AntiGem: **Settings → Custom AntiGem Plugins → Repositories → Add repository**, enter `saptam-labs/antigem-plugins`.
-3. Install the plugins you want from the list. Updates then arrive from the repository.
-
-## Connect a plugin to an agent
-
-1. Open the agent's **MCP servers** page and tap **Custom Plugin MCP**.
-2. Pick the plugin by name. The address, the plugin id and the device header are filled in for you.
-3. Save, then start a **new chat**. Existing chats do not pick up a new server.
-
-Repeat for each plugin: one MCP server entry per plugin.
-
-## What the AntiGem plugins are verified against
-
-Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` file calls, `runtime.onMessage`), and the results are:
-
-- **Phone Files 0.2.0**: 30 checks. Write, append, read, list and stat; an existing file is not replaced without `overwrite:true`; `..` in a path is refused; a directory passed to `read_file` is caught; 600 KB is refused for text and 200 KB for base64; unicode file names and content round-trip; a write interrupted halfway leaves a file that the next read flags as `incomplete` rather than presenting it as whole; a file truncated by something else is flagged as `mismatch`; two concurrent writes leave one whole file; a record left at `writing` after a crash is flagged.
-- **Feed Reader 0.2.0**: 21 checks. RSS 2.0, RSS 1.0 (RDF) and Atom all parse; entities and CDATA are decoded; relative links resolve against the feed; duplicate items inside a feed are dropped; a 500-item feed respects the limit; malformed XML, an HTML page, HTTP 500 and a bad URL each produce a sentence; the first `check_feed` reports everything and the second reports 0 new; two checks at once do not both claim the same items; a hanging feed times out with a sentence.
-- **Webpage Reader 0.2.0**: 17 checks. A normal page keeps its title and text and drops scripts; a windows-1252 page decodes correctly from the header and from a `<meta>` tag; JSON comes back as text; a PDF is refused with a sentence; 404 and 500 are sentences; a shell page that renders in the browser returns a warning instead of pretending; a 350 KB page truncates at the cap; redirects report the final URL; a hanging page times out with a sentence.
-- **JSON Tools 0.2.0**: 26 checks. Nested, array, quoted, unicode and empty keys; `__proto__` and `constructor` cannot be used to reach the prototype, while a real `__proto__` key in the data is still readable; shape depth and array sampling; valid and invalid JSON with a position; a 500-level nested document does not crash; a 6 MB document is refused with a sentence.
-- **News Studio 0.2.0**: 43 automated checks, all passing, against live sources and a local fixture server. Covered: empty state, live Hacker News and BBC feeds, a source that hangs past the timeout while others still return, an HTML page posing as a feed, a 404 feed, a 500-item feed, a feed with no dates, a 200 KB article truncated at the cap, a 404 article, unicode and quoted headlines, a draft-name collision, two drafts at once, two pulls at once, the item-store ceiling, and every error message checked for being a sentence rather than a stack trace.
-- **WordPress Drafts 0.2.0**: 35 checks across four mock server behaviours (normal, tag creation refused, create never answered, read-back never answered). Covered: setup and status, create and read-back, duplicate refusal, two creates at once, missing and oversized draft files, a file that is not a draft, tag reuse and creation, a tag that cannot be created, listing, forget, and every error message checked for being a sentence.
-- **YouTube Studio 0.1.0**: 72 checks against a mock Google (device code, token refresh, resumable upload with 308s, videos, channel, thumbnails, delete) with a stubbed `chrome` host. Covered: no client file, a client file that is not JSON, the code before approval and after it, a revoked grant that clears itself, channel overview and averages, search over the uploads playlist, upload refused for public, unlisted, an unknown value and a smuggled `privacyStatus`, a title over 100 characters, a missing file and an empty file, a small upload that completes with its privacy read back, a 12 MB upload that stops inside the budget and finishes through `upload_continue` without resending, a second upload refused while one is pending, `update_video` before and after plus its refusal of privacy and publish-time arguments, a thumbnail set, scheduling refused for a wrong word, a missing time zone, a past time, a wrong title and a public video, deletion refused for a comma, an array and a bulk flag and for a wrong title, a real deletion that is logged, the audit's findings and fixes, an upload that cannot be verified reported as existing rather than failed, a Google 500 turned into a sentence, and every error message checked for being a sentence.
-
-**Not yet run inside AntiGem.** Nobody has installed these on a phone yet, so the first install is the real test. `chrome.antigem` file calls in particular are stubbed in the tests: they follow the documented contract, but only the app can prove them.
-
-### What only the app can prove
-
 These are documented behaviours that the worker relies on and that a Node stub cannot confirm:
 
 - that AntiGem's manifest parser accepts this package as written (the contract here is my reading of the SDK pages, checked field by field by a validator, not the app's own loader);
