@@ -16,6 +16,7 @@ One file per capability. Copy the file anywhere, run it with `node`, point your 
 | **Feed Reader** | RSS, RDF and Atom as items, plus a check that returns only what is new since last time. | `node servers/feed-reader/feed-mcp.mjs` |
 | **WordPress Drafts** | A plain-text draft file becomes a draft on your WordPress site, read back to confirm it is still a draft. | `node servers/wp-drafts/wp-mcp.mjs` |
 | **YouTube Studio** | A whole channel: overview, search, private uploads with metadata and thumbnail, edits, scheduling, one-at-a-time deletion, and an audit that returns concrete fixes. | `node servers/youtube-studio/youtube-mcp.mjs` |
+| **Phone Files** | Files with a guard: list, read, write and inspect, never replacing an existing file unless told to, and flagging a write that did not finish. | `node servers/phone-files/files-mcp.mjs` |
 
 The only setting any of them takes is where to keep state, and only News Studio has state: it defaults to `~/.news-studio`. Webpage Reader and JSON Tools need no configuration at all.
 
@@ -36,6 +37,10 @@ Seven tools around one workflow: sources, pull, brief, read, draft, queue, mark.
 ### [Webpage Reader](servers/webpage-reader/README.md)
 
 One tool, `fetch_page_text`: a URL in, the readable text, title, status and charset out. Scripts and styles are dropped, a PDF or an image is refused with a sentence rather than returned as garbage, and a page that builds itself in the browser comes back with a warning instead of an empty string. No state, no configuration. [Install, tools and limits](servers/webpage-reader/README.md)
+
+### [Phone Files](servers/phone-files/README.md)
+
+Four tools: `list_files`, `read_file`, `write_file`, `file_info`. The value is the two rules: a write never replaces an existing file unless it is told to, and every write records its intent and its completion, so a read can tell a finished file from one whose write was interrupted (`ok`, `incomplete`, `mismatch`, `unrecorded`). Every path must sit inside the `--root` folders, and `..` is refused. On a phone this is what gives an agent hands on the terminal home and `/sdcard`; on a laptop it is the same tools over your own folders. [Install, rules and limits](servers/phone-files/README.md)
 
 ### [YouTube Studio](servers/youtube-studio/README.md)
 
