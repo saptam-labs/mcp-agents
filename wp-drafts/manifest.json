@@ -2,12 +2,15 @@
   "manifest_version": 3,
   "id": "wp-drafts",
   "name": "WordPress Drafts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Takes the .txt drafts News Studio writes and creates them as DRAFTS in WordPress through the site's REST API. It never publishes: there is no publish path in the worker, and every created post is read back to confirm it is still a draft.",
   "background": {
     "service_worker": "worker.js"
   },
-  "permissions": ["storage", "antigemFiles"],
+  "permissions": [
+    "storage",
+    "antigemFiles"
+  ],
   "mcp_tools": [
     {
       "name": "wp_setup",
@@ -15,19 +18,38 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "site_url": {"type": "string", "description": "Site root, for example https://example.com."},
-          "username": {"type": "string", "description": "WordPress username for the REST API."},
-          "app_password": {"type": "string", "description": "Application password. It will appear in this conversation; prefer app_password_file."},
-          "app_password_file": {"type": "string", "description": "Path to a file on the phone holding the application password, read with read access to ~/ or /sdcard."}
+          "site_url": {
+            "type": "string",
+            "description": "Site root, for example https://example.com."
+          },
+          "username": {
+            "type": "string",
+            "description": "WordPress username for the REST API."
+          },
+          "app_password": {
+            "type": "string",
+            "description": "Application password. It will appear in this conversation; prefer app_password_file."
+          },
+          "app_password_file": {
+            "type": "string",
+            "description": "Path to a file on the phone holding the application password, read with read access to ~/ or /sdcard."
+          }
         },
-        "required": ["site_url", "username"],
+        "required": [
+          "site_url",
+          "username"
+        ],
         "additionalProperties": false
       }
     },
     {
       "name": "wp_status",
       "description": "Check the stored settings and whether the site answers: configured or not, reachable or not, and which WordPress user the credentials belong to. Run this before any draft work.",
-      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
     },
     {
       "name": "wp_create_draft",
@@ -35,10 +57,21 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "draft_path": {"type": "string", "description": "Path of the .txt draft, for example ~/news-drafts/2026-12-27-headline.txt."},
-          "categories": {"type": "array", "items": {"type": "integer"}, "description": "Optional category ids to attach."}
+          "draft_path": {
+            "type": "string",
+            "description": "Path of the .txt draft, for example ~/news-drafts/2026-12-27-headline.txt."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Optional category ids to attach."
+          }
         },
-        "required": ["draft_path"],
+        "required": [
+          "draft_path"
+        ],
         "additionalProperties": false
       }
     },
@@ -48,7 +81,10 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "limit": {"type": "integer", "description": "How many drafts, 1 to 50. Default 10."}
+          "limit": {
+            "type": "integer",
+            "description": "How many drafts, 1 to 50. Default 10."
+          }
         },
         "additionalProperties": false
       }
@@ -56,7 +92,11 @@
     {
       "name": "wp_forget",
       "description": "Remove the stored site URL, username and application password from the phone.",
-      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
     }
   ]
 }
