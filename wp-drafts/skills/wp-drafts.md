@@ -25,6 +25,12 @@ If `wp_status` says 401, the username or application password is wrong, or the h
 3. Report the `edit_link` to the user. They open it, check the image and the category, and press publish.
 4. `wp_list_drafts` shows what is already waiting on the site.
 
+## When a create is not clean
+
+- `created: true, verified: true`: the post is a draft and was read back as one. Report the edit link.
+- `created: true, verified: false`: the post exists but the site did not answer the read-back. Tell the user it was created and that they should open the edit link to confirm. **Do not create it again.**
+- `created: "unknown"`: the create request never came back, so nobody knows. Run `wp_list_drafts` and look for that slug before anything else. If it is there, it exists; if it is not, the create did not land and it is safe to run again. Never say "it failed, try again" in this case.
+
 ## What it will not do, and why it matters
 
 - It never sends any status except `draft`, and it reads every created post back to confirm the status is still `draft`. If the site reports anything else, it stops and says so loudly.
