@@ -60,6 +60,12 @@ const BUNDLES = [
     core: 'packages/feed-core/index.js',
     template: 'servers/feed-reader/bundle.template.js',
     out: 'servers/feed-reader/feed-mcp.mjs'
+  },
+  {
+    name: 'mcp-doctor',
+    core: 'packages/doctor-core/index.js',
+    template: 'servers/mcp-doctor/bundle.template.js',
+    out: 'servers/mcp-doctor/doctor-mcp.mjs'
   }
 ];
 
