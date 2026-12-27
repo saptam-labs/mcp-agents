@@ -313,7 +313,7 @@ async function wpStatus() {
       display_name: me && me.name,
       can_create_posts: Boolean(me && me.capabilities && me.capabilities.edit_posts),
       can_publish: Boolean(me && me.capabilities && me.capabilities.publish_posts),
-      note: 'This plugin only ever creates drafts, whatever the account is allowed to do.'
+      note: 'This server only ever creates drafts, whatever the account is allowed to do.'
     };
   } catch (err) {
     return { configured: true, site_url: config.site_url, username: config.username, reachable: false, error: String((err && err.message) || err) };
@@ -331,7 +331,7 @@ async function wpCreateDraft(args) {
   try {
     info = await host().files.stat(draftPath);
   } catch (err) {
-    throw new Error('No file at ' + draftPath + '. Check the path with the Phone Files plugin if unsure');
+    throw new Error('No file at ' + draftPath + '. Check the path with the Phone Files server if unsure');
   }
   if (info.isFile === false) throw new Error('That path is a directory, not a draft file: ' + draftPath);
   if (info.size > MAX_DRAFT_BYTES) throw new Error('That draft file is ' + info.size + ' bytes, over the ' + MAX_DRAFT_BYTES + ' byte limit. Split it or shorten it');
@@ -426,7 +426,7 @@ async function wpCreateDraft(args) {
     }
 
     if (status !== 'draft') {
-      throw new Error('A post was created but its status reads "' + status + '", not draft. Open ' + editLink + ' and check it yourself. This plugin never sends any status other than draft');
+      throw new Error('A post was created but its status reads "' + status + '", not draft. Open ' + editLink + ' and check it yourself. This server never sends any status other than draft');
     }
 
     return {
@@ -443,7 +443,7 @@ async function wpCreateDraft(args) {
       words: parsed.header.words ? Number(parsed.header.words) : undefined,
       image_caption_in_header: parsed.header.image || undefined,
       notes_in_header: parsed.header.notes || undefined,
-      note: 'It is a draft and it was read back as a draft. Publishing is yours to do in WordPress; this plugin has no publish path.'
+      note: 'It is a draft and it was read back as a draft. Publishing is yours to do in WordPress; this server has no publish path.'
     };
   });
 }
@@ -474,7 +474,7 @@ const HANDLERS = { wp_setup: wpSetup, wp_status: wpStatus, wp_create_draft: wpCr
 const TOOLS = [
   {
     "name": "wp_setup",
-    "description": "Store the site URL, username and application password the studio uses. The password can be given directly or read from a file on the phone with app_password_file, which keeps it out of the conversation. Nothing is baked into the plugin; without this the other tools stop and say so.",
+    "description": "Store the site URL, username and application password the studio uses. The password can be given directly or read from a file on the phone with app_password_file, which keeps it out of the conversation. Nothing is baked into the package; without this the other tools stop and say so.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -681,6 +681,18 @@ const SERVICE = { name: 'wp-drafts', version: '0.3.0', tools: TOOLS, call: callT
 // the protocol handling exists once. The bundle provides:
 //   SERVICE = { name, version, tools, call }
 // where tools is the MCP tool array and call(name, args) runs one tool.
+//
+// It speaks both eras of the protocol:
+// - legacy handshake revisions (2025-11-25 and earlier) through initialize,
+// - the modern per-request-metadata revision (2026-07-28) through the version
+//   in _meta, plus server/discover, which the specification requires.
+
+const PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+const LATEST_LEGACY = '2025-11-25';
+const MODERN_VERSIONS = ['2026-07-28'];
+const VERSION_META_KEY = 'io.modelcontextprotocol/protocolVersion';
+const SERVER_INFO_META_KEY = 'io.modelcontextprotocol/serverInfo';
+const UNSUPPORTED_VERSION_CODE = -32022;
 
 function sendMessage(message) {
   process.stdout.write(JSON.stringify(message) + '\n');
@@ -690,38 +702,96 @@ function sendResult(id, payload) {
   sendMessage({ jsonrpc: '2.0', id: id, result: payload });
 }
 
-function sendError(id, code, message) {
-  sendMessage({ jsonrpc: '2.0', id: id, error: { code: code, message: message } });
+function sendError(id, code, message, data) {
+  const error = { code: code, message: message };
+  if (data !== undefined) error.data = data;
+  sendMessage({ jsonrpc: '2.0', id: id, error: error });
 }
 
-function textResult(payload) {
-  return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
+function textResult(payload, modern) {
+  const result = { content: [{ type: 'text', text: JSON.stringify(payload) }] };
+  if (modern) result.resultType = 'complete';
+  return result;
+}
+
+function requestedVersion(request) {
+  const params = request && request.params;
+  const meta = params && params._meta;
+  if (meta && typeof meta[VERSION_META_KEY] === 'string') return meta[VERSION_META_KEY];
+  return null;
+}
+
+function capabilities() {
+  return { tools: {} };
+}
+
+function discoverResult() {
+  return {
+    resultType: 'complete',
+    supportedVersions: PROTOCOL_VERSIONS,
+    capabilities: capabilities(),
+    _meta: { [SERVER_INFO_META_KEY]: { name: SERVICE.name, version: SERVICE.version } },
+    instructions: SERVICE.instructions || undefined,
+    ttlMs: 3600000,
+    cacheScope: 'public'
+  };
+}
+
+function legacyVersionFor(asked) {
+  if (typeof asked === 'string' && PROTOCOL_VERSIONS.indexOf(asked) !== -1 && MODERN_VERSIONS.indexOf(asked) === -1) return asked;
+  return LATEST_LEGACY;
 }
 
 async function handleRequest(request) {
   const method = request.method;
   const params = request.params || {};
   const id = request.id;
+  const declared = requestedVersion(request);
 
+  // A request that declares a version we do not speak is refused with the
+  // error the specification defines, so a modern client can retry.
+  if (declared && PROTOCOL_VERSIONS.indexOf(declared) === -1) {
+    return sendError(id, UNSUPPORTED_VERSION_CODE, 'Unsupported protocol version', {
+      supported: PROTOCOL_VERSIONS,
+      requested: declared
+    });
+  }
+  const modern = declared !== null && MODERN_VERSIONS.indexOf(declared) !== -1;
+
+  if (method === 'server/discover') return sendResult(id, discoverResult());
   if (method === 'initialize') {
     return sendResult(id, {
-      protocolVersion: (params && params.protocolVersion) || '2024-11-05',
-      capabilities: { tools: {} },
-      serverInfo: { name: SERVICE.name, version: SERVICE.version }
+      protocolVersion: legacyVersionFor(params.protocolVersion),
+      capabilities: capabilities(),
+      serverInfo: { name: SERVICE.name, version: SERVICE.version },
+      instructions: SERVICE.instructions || undefined
     });
   }
   if (method === 'ping') return sendResult(id, {});
-  if (method === 'tools/list') return sendResult(id, { tools: SERVICE.tools });
+  if (method === 'tools/list') {
+    const result = { tools: SERVICE.tools };
+    if (modern) result.resultType = 'complete';
+    return sendResult(id, result);
+  }
   if (method === 'tools/call') {
+    if (typeof params.name !== 'string' || !params.name) {
+      return sendError(id, -32602, 'Invalid params: tools/call needs a tool name');
+    }
+    if (params.arguments !== undefined && (params.arguments === null || typeof params.arguments !== 'object' || Array.isArray(params.arguments))) {
+      return sendError(id, -32602, 'Invalid params: arguments must be an object');
+    }
+    if (!SERVICE.tools.some((tool) => tool.name === params.name)) {
+      return sendError(id, -32602, 'Invalid params: no tool named ' + params.name);
+    }
     try {
       const payload = await SERVICE.call(params.name, params.arguments || {});
-      return sendResult(id, textResult(payload));
+      return sendResult(id, textResult(payload, modern));
     } catch (err) {
-      return sendResult(id, { isError: true, content: [{ type: 'text', text: String((err && err.message) || err) }] });
+      const result = { isError: true, content: [{ type: 'text', text: String((err && err.message) || err) }] };
+      if (modern) result.resultType = 'complete';
+      return sendResult(id, result);
     }
   }
-  if (method === 'resources/list') return sendResult(id, { resources: [] });
-  if (method === 'prompts/list') return sendResult(id, { prompts: [] });
   if (method === 'notifications/initialized' || method === 'notifications/cancelled') return null;
   if (id === undefined || id === null) return null;
   return sendError(id, -32601, 'Unknown method: ' + String(method));
@@ -738,7 +808,7 @@ input.on('line', (line) => {
     try {
       request = JSON.parse(text);
     } catch (err) {
-      sendError(null, -32700, 'That line was not JSON');
+      sendError(null, -32700, 'Parse error: that line was not JSON');
       return;
     }
     if (Array.isArray(request)) {
@@ -759,3 +829,4 @@ process.on('uncaughtException', (err) => {
   process.stderr.write(SERVICE.name + ': ' + String((err && err.message) || err) + '\n');
   process.exit(1);
 });
+
