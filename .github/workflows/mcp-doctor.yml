@@ -1,0 +1,39 @@
+# Fails a pull request when an MCP config in the repository rots, and keeps the
+# committed bundles honest. Add the last step to any repository that ships MCP
+# configs: it exits 1 as soon as one server in a config cannot start.
+name: mcp-doctor
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Every server is generated from its core. A committed bundle that drifted
+      # from its core is a server that does not match its tests.
+      - name: Bundles match their cores
+        run: node build.mjs --check
+
+      - name: Protocol pass
+        run: node servers/mcp-doctor/test/spec.mjs
+
+      - name: Fixtures
+        run: node servers/mcp-doctor/test/fixtures.mjs
+
+      # The gate for a repository that carries MCP configs. Skips cleanly when
+      # there are none, so this workflow is safe to copy as-is.
+      - name: Check the repository's own MCP configs
+        run: |
+          if ls .mcp.json .cursor/mcp.json .vscode/mcp.json >/dev/null 2>&1; then
+            node servers/mcp-doctor/doctor-mcp.mjs --check --root . --json
+          else
+            echo "No MCP config in this repository; nothing to gate."
+          fi
