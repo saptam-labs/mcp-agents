@@ -13,14 +13,15 @@ Seven tools, one loop. Every step leaves state on the phone, so a run that stops
 2. **`news_pull`** at the start of a run. It fetches every source, keeps only items it has never seen, and returns the freshest ranked by age and source weight, with `age_minutes`. Failed sources come back in `sources_failed` with the reason; one dead feed does not stop the others.
 3. **`news_brief`** when you want the queue without touching the network: the freshest items still in state `new`, with a one-line summary each.
 4. **`news_read {id}`** on the item you choose. It returns the page as clean text and marks the item `read`. This is the fact pack: every claim in the draft must come from this text.
-5. Write the article. Then **`news_draft {id, headline, body, tags, image_caption, notes}`** saves it as Markdown in `~/news-drafts/` with front matter and marks the item `drafted`. The worker stores the draft, it does not write the prose.
+5. Write the article. Then **`news_draft {id, headline, body, tags, image_caption, notes}`** saves it as a plain-text file in `~/news-drafts/` and marks the item `drafted`. The file is readable in any text viewer on the phone: a labelled header block, a rule, then the body. The worker stores the draft, it does not write the prose.
 6. **`news_mark {id, status:"skipped"}`** for items you decided against, and `published` once it is live. **`news_queue`** shows counts by state, which is how an unattended run knows what is left.
 
 ## House rules for the draft
 
 - 460 to 560 words, six `##` sections, no links anywhere in the body, no markdown links in the text.
 - Attribute every claim: the company's own release, the outlet that reported it, or the document. Say plainly which figures are the company's own and unverified.
-- Anything you could not verify goes in `notes`, never in the body. `notes` stays in the file and is not published.
+- Anything you could not verify goes in `notes`, never in the body. `notes` sits in the header and is not published.
+- Keep `##` before each section heading. In the .txt file it reads as `## What happened`, and it pastes into WordPress as a heading block.
 - A caption for the image goes in `image_caption`, with its credit. If no image is chosen, leave it empty rather than inventing one.
 - The headline goes in `headline` only. Do not repeat it as the first line of `body`.
 
