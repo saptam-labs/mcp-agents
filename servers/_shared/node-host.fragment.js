@@ -42,7 +42,8 @@ function createStore(stateFile) {
     writeChain = writeChain.then(() => {
       fs.mkdirSync(nodePath.dirname(stateFile), { recursive: true });
       const temp = stateFile + '.' + process.pid + '.tmp';
-      fs.writeFileSync(temp, snapshot);
+      fs.writeFileSync(temp, snapshot, { mode: 0o600 });
+      fs.chmodSync(temp, 0o600);
       fs.renameSync(temp, stateFile);
     }, () => {});
     return writeChain;
@@ -64,6 +65,12 @@ function createStore(stateFile) {
         state[key] = JSON.parse(JSON.stringify(values[key]));
       });
       await persist();
+    },
+    remove: async (keys) => {
+      const state = load();
+      const wanted = Array.isArray(keys) ? keys : [keys];
+      wanted.forEach((key) => { delete state[key]; });
+      await persist();
     }
   };
 }
@@ -75,6 +82,7 @@ function createFiles() {
       const info = fs.statSync(full);
       return { path: full, size: info.size, modified: info.mtimeMs, isFile: info.isFile() };
     },
+    read: async (target) => fs.readFileSync(expandHome(target), 'utf8'),
     write: async ({ path: target, data }) => {
       const full = expandHome(target);
       fs.mkdirSync(nodePath.dirname(full), { recursive: true });
