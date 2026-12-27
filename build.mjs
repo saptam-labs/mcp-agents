@@ -16,6 +16,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const checkOnly = process.argv.includes('--check');
 
 const TRANSPORT = 'servers/_shared/transport.fragment.js';
+const NODE_HOST = 'servers/_shared/node-host.fragment.js';
 
 const BUNDLES = [
   {
@@ -35,6 +36,12 @@ const BUNDLES = [
     core: 'packages/json-core/index.js',
     template: 'servers/json-tools/bundle.template.js',
     out: 'servers/json-tools/json-mcp.mjs'
+  },
+  {
+    name: 'feed-reader',
+    core: 'packages/feed-core/index.js',
+    template: 'servers/feed-reader/bundle.template.js',
+    out: 'servers/feed-reader/feed-mcp.mjs'
   }
 ];
 
@@ -59,8 +66,12 @@ for (const bundle of BUNDLES) {
     ''
   ].join('\n');
   const transport = fs.readFileSync(path.join(ROOT, TRANSPORT), 'utf8');
+  const nodeHost = fs.readFileSync(path.join(ROOT, NODE_HOST), 'utf8');
   const built = header
-    + template.replace('// __CORE__', () => core).replace('// __TRANSPORT__', () => transport);
+    + template
+      .replace('// __CORE__', () => core)
+      .replace('// __HOST__', () => nodeHost)
+      .replace('// __TRANSPORT__', () => transport);
   const target = path.join(ROOT, bundle.out);
   const existing = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
 
