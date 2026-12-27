@@ -1,8 +1,9 @@
 // AntiGem plugin worker: WordPress Drafts.
 // Reads a .txt draft written by News Studio and creates it in WordPress as a
 // DRAFT through the REST API. There is no publish path in this file: the only
-// status it ever sends is "draft", and every created post is read back and
-// checked. Credentials live in chrome.storage.local, set through wp_setup.
+// status it ever sends is "draft", and every created post is read back.
+// If a create request is ambiguous (network cut, timeout) it says so and tells
+// the user how to check, rather than inviting a second post.
 
 const CONFIG_KEY = 'wp_config';
 const TIMEOUT_MS = 20000;
@@ -41,6 +42,18 @@ function oneLine(text, cap) {
   return flat.length > cap ? flat.slice(0, cap) + '\u2026' : flat;
 }
 
+function adminLink(siteUrl, id) {
+  return String(siteUrl).replace(/\/+$/, '') + '/wp-admin/post.php?post=' + id + '&action=edit';
+}
+
+// One writer at a time: two creates must not race past the duplicate check.
+let chain = Promise.resolve();
+function serial(task) {
+  const next = chain.then(task, task);
+  chain = next.catch(() => {});
+  return next;
+}
+
 // ---------- credentials ----------
 
 async function readConfig() {
@@ -54,7 +67,7 @@ async function readConfig() {
 async function requireConfig() {
   const config = await readConfig();
   if (!config) {
-    throw new Error('no WordPress credentials stored yet: run wp_setup with site_url, username and app_password or app_password_file. Nothing was sent anywhere.');
+    throw new Error('No WordPress credentials are stored yet. Run wp_setup with site_url, username and app_password or app_password_file. Nothing was sent anywhere.');
   }
   return config;
 }
@@ -70,6 +83,13 @@ function apiBase(siteUrl) {
 
 // ---------- HTTP ----------
 
+class WpError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function wpRequest(config, path, options) {
   const settings = options || {};
   const controller = new AbortController();
@@ -83,13 +103,15 @@ async function wpRequest(config, path, options) {
       headers: Object.assign({
         authorization: authHeader(config),
         accept: 'application/json',
-        'user-agent': 'AntiGem-plugin-wp-drafts/0.1'
+        'user-agent': 'AntiGem-plugin-wp-drafts/0.2'
       }, settings.body ? { 'content-type': 'application/json' } : {}),
       body: settings.body ? JSON.stringify(settings.body) : undefined
     });
   } catch (err) {
-    if (err && err.name === 'AbortError') throw new Error('the site did not answer within ' + TIMEOUT_MS + ' ms');
-    throw new Error('could not reach ' + config.site_url + ': ' + String((err && err.message) || err));
+    if (err && err.name === 'AbortError') {
+      throw new WpError('The site did not answer within ' + TIMEOUT_MS + ' ms', 0);
+    }
+    throw new WpError('Could not reach ' + config.site_url + ': ' + String((err && err.message) || err), 0);
   } finally {
     clearTimeout(timer);
   }
@@ -104,15 +126,15 @@ async function wpRequest(config, path, options) {
 
   if (!response.ok) {
     if (response.status === 401) {
-      throw new Error('the site rejected the credentials (401). Check the username and application password; some hosts disable application passwords.');
+      throw new WpError('The site rejected the credentials (401). Check the username and the application password; some hosts switch application passwords off.', 401);
     }
     if (response.status === 403) {
-      throw new Error('the account is not allowed to do that (403): ' + oneLine((json && json.message) || raw, 200));
+      throw new WpError('This account is not allowed to do that (403): ' + oneLine((json && json.message) || raw, 200), 403);
     }
     if (response.status === 404) {
-      throw new Error('no REST endpoint at ' + apiBase(config.site_url) + path + ' (404). Check the site URL and that the REST API is enabled.');
+      throw new WpError('No REST endpoint at ' + apiBase(config.site_url) + path + ' (404). Check the site URL and that the REST API is switched on.', 404);
     }
-    throw new Error('WordPress returned HTTP ' + response.status + ': ' + oneLine((json && json.message) || raw, 200));
+    throw new WpError('WordPress returned HTTP ' + response.status + ': ' + oneLine((json && json.message) || raw, 200), response.status);
   }
   return json;
 }
@@ -138,9 +160,9 @@ function parseDraftFile(text, path) {
 
   const body = lines.slice(index).join('\n').trim();
   if (!header.headline && !header.title && !sawRule) {
-    throw new Error('this does not look like a News Studio draft: no "Headline:" line and no header rule in ' + path);
+    throw new Error('This does not look like a News Studio draft: there is no "Headline:" line and no header rule in ' + path);
   }
-  if (!body) throw new Error('the draft file has no body below the header rule: ' + path);
+  if (!body) throw new Error('The draft file has no body below the header rule: ' + path);
   return { header: header, body: body, hadRule: sawRule };
 }
 
@@ -170,14 +192,18 @@ function bodyToHtml(body) {
 
 async function resolveTag(config, name) {
   const slug = slugify(name);
-  const found = await wpRequest(config, '/tags?slug=' + encodeURIComponent(slug) + '&per_page=1');
-  if (Array.isArray(found) && found.length) return found[0].id;
+  try {
+    const found = await wpRequest(config, '/tags?slug=' + encodeURIComponent(slug) + '&per_page=1');
+    if (Array.isArray(found) && found.length) return { id: found[0].id, name: name, created: false };
+  } catch (err) {
+    return { id: null, name: name, error: String((err && err.message) || err) };
+  }
   try {
     const created = await wpRequest(config, '/tags', { method: 'POST', body: { name: name, slug: slug } });
-    return created && created.id ? created.id : null;
+    if (created && created.id) return { id: created.id, name: name, created: true };
+    return { id: null, name: name, error: 'the site returned no tag id' };
   } catch (err) {
-    // A tag that cannot be created must not stop the draft.
-    return null;
+    return { id: null, name: name, error: String((err && err.message) || err) };
   }
 }
 
@@ -187,16 +213,20 @@ async function wpSetup(args) {
   const siteUrl = typeof args.site_url === 'string' ? args.site_url.trim().replace(/\/+$/, '') : '';
   const username = typeof args.username === 'string' ? args.username.trim() : '';
   if (!/^https?:\/\/[^\s]+$/i.test(siteUrl)) throw new Error('site_url must be an absolute http:// or https:// address');
-  if (!username) throw new Error('username is required');
+  if (!username) throw new Error('A username is required');
 
   let password = typeof args.app_password === 'string' ? args.app_password.trim() : '';
   let source = 'argument';
   const filePath = typeof args.app_password_file === 'string' ? args.app_password_file.trim() : '';
   if (!password && filePath) {
-    password = String(await chrome.antigem.readFile({ path: filePath, encoding: 'utf8' })).trim();
+    try {
+      password = String(await chrome.antigem.readFile({ path: filePath, encoding: 'utf8' })).trim();
+    } catch (err) {
+      throw new Error('Could not read the password file at ' + filePath + '. Check the path, then run wp_setup again');
+    }
     source = 'file:' + filePath;
   }
-  if (!password) throw new Error('give app_password or app_password_file; nothing was stored');
+  if (!password) throw new Error('Give app_password or app_password_file. Nothing was stored');
 
   const config = { site_url: siteUrl, username: username, app_password: password, saved_at: Date.now(), password_source: source };
   await chrome.storage.local.set({ [CONFIG_KEY]: config });
@@ -207,7 +237,7 @@ async function wpSetup(args) {
     username: username,
     password_source: source,
     warning: source === 'argument'
-      ? 'The password was passed through this conversation. If that matters to you, revoke that application password in WordPress and create a new one, then run wp_setup again with app_password_file.'
+      ? 'The password was passed through this conversation. If that matters, revoke that application password in WordPress, create a new one, and run wp_setup again with app_password_file.'
       : undefined,
     note: 'Stored on the phone in this plugin\'s own storage. This plugin can only create drafts; it has no publish path.'
   };
@@ -239,86 +269,130 @@ async function wpStatus() {
 
 async function wpCreateDraft(args) {
   const draftPath = typeof args.draft_path === 'string' ? args.draft_path.trim() : '';
-  if (!draftPath) throw new Error('draft_path is required');
+  if (!draftPath) throw new Error('A draft_path is required');
+  const categories = Array.isArray(args.categories) ? args.categories.filter((id) => Number.isInteger(id)) : [];
+
   const config = await requireConfig();
 
   let info;
   try {
     info = await chrome.antigem.stat({ path: draftPath });
   } catch (err) {
-    throw new Error('no file at ' + draftPath + ' (check the path with the Phone Files plugin if unsure)');
+    throw new Error('No file at ' + draftPath + '. Check the path with the Phone Files plugin if unsure');
   }
-  if (info.isFile === false) throw new Error('not a file: ' + draftPath);
-  if (info.size > MAX_DRAFT_BYTES) throw new Error('draft file is ' + info.size + ' bytes, over the ' + MAX_DRAFT_BYTES + ' byte limit');
+  if (info.isFile === false) throw new Error('That path is a directory, not a draft file: ' + draftPath);
+  if (info.size > MAX_DRAFT_BYTES) throw new Error('That draft file is ' + info.size + ' bytes, over the ' + MAX_DRAFT_BYTES + ' byte limit. Split it or shorten it');
 
   const text = await chrome.antigem.readFile({ path: draftPath, encoding: 'utf8' });
   const parsed = parseDraftFile(text, draftPath);
 
   const headline = parsed.header.headline || parsed.header.title || '';
-  if (!headline) throw new Error('the draft header has no "Headline:" line; News Studio always writes one');
+  if (!headline) throw new Error('The draft header has no "Headline:" line, and News Studio always writes one');
   const slug = slugify(headline);
 
-  const existing = await wpRequest(config, '/posts?slug=' + encodeURIComponent(slug) + '&status=any&per_page=5');
-  if (Array.isArray(existing) && existing.length) {
-    const first = existing[0];
-    return {
-      created: false,
-      reason: 'a post with this slug already exists, so nothing was created',
-      existing: { id: first.id, status: first.status, slug: first.slug, link: first.link, title: first.title && first.title.rendered }
+  return serial(async () => {
+    const existing = await wpRequest(config, '/posts?slug=' + encodeURIComponent(slug) + '&status=any&per_page=5');
+    if (Array.isArray(existing) && existing.length) {
+      const first = existing[0];
+      return {
+        created: false,
+        reason: 'A post with this slug already exists, so nothing was created. Open it rather than making a second one',
+        existing: { id: first.id, status: first.status, slug: first.slug, link: first.link, edit_link: adminLink(config.site_url, first.id), title: first.title && (first.title.raw || first.title.rendered) }
+      };
+    }
+
+    const tagNames = String(parsed.header.tags || '')
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag && tag.toLowerCase() !== 'none yet');
+
+    const tagReport = [];
+    const tagIds = [];
+    for (const name of tagNames.slice(0, 20)) {
+      const resolved = await resolveTag(config, name);
+      tagReport.push(resolved);
+      if (resolved.id) tagIds.push(resolved.id);
+    }
+    const tagsFailed = tagReport.filter((tag) => !tag.id);
+
+    const payload = {
+      title: headline,
+      content: bodyToHtml(parsed.body),
+      status: 'draft',
+      slug: slug
     };
-  }
+    if (tagIds.length) payload.tags = tagIds;
+    if (categories.length) payload.categories = categories;
 
-  const tagNames = String(parsed.header.tags || '')
-    .split(',')
-    .map((tag) => tag.trim())
-    .filter((tag) => tag && tag.toLowerCase() !== 'none yet');
+    let created;
+    try {
+      created = await wpRequest(config, '/posts', { method: 'POST', body: payload });
+    } catch (err) {
+      const status = err && err.status;
+      if (status === 0) {
+        // The request may have reached the site. Never invite a second post.
+        return {
+          created: 'unknown',
+          slug: slug,
+          title: headline,
+          check: 'The create request did not come back, so the site may or may not have made the draft. Run wp_list_drafts and look for this slug before doing anything else. Nothing was retried automatically.',
+          list_link: String(config.site_url).replace(/\/+$/, '') + '/wp-admin/edit.php?post_status=draft&post_type=post',
+          error: String((err && err.message) || err)
+        };
+      }
+      throw err;
+    }
 
-  const tagIds = [];
-  const tagReport = [];
-  for (const name of tagNames.slice(0, 20)) {
-    const id = await resolveTag(config, name);
-    tagReport.push({ name: name, id: id });
-    if (id) tagIds.push(id);
-  }
+    if (!created || !created.id) {
+      throw new Error('The site accepted the request but returned no post id, so the draft cannot be confirmed. Check the site\'s draft list before trying again');
+    }
 
-  const payload = {
-    title: headline,
-    content: bodyToHtml(parsed.body),
-    status: 'draft',
-    slug: slug
-  };
-  if (tagIds.length) payload.tags = tagIds;
-  if (Array.isArray(args.categories) && args.categories.length) {
-    payload.categories = args.categories.filter((id) => Number.isInteger(id));
-  }
+    const editLink = adminLink(config.site_url, created.id);
+    let check = null;
+    let verifyError = '';
+    try {
+      check = await wpRequest(config, '/posts/' + created.id + '?context=edit');
+    } catch (err) {
+      verifyError = String((err && err.message) || err);
+    }
 
-  const created = await wpRequest(config, '/posts', { method: 'POST', body: payload });
-  if (!created || !created.id) throw new Error('the site accepted the request but returned no post id');
+    const status = check && check.status;
 
-  // Read it back: the only acceptable state is draft.
-  const check = await wpRequest(config, '/posts/' + created.id + '?context=edit');
-  const status = check && check.status;
-  const link = (check && check.link) || created.link;
-  const editLink = config.site_url.replace(/\/+$/, '') + '/wp-admin/post.php?post=' + created.id + '&action=edit';
+    if (verifyError) {
+      return {
+        created: true,
+        verified: false,
+        id: created.id,
+        slug: slug,
+        title: headline,
+        edit_link: editLink,
+        tags: tagReport,
+        tags_failed: tagsFailed,
+        warning: 'The draft was created (id ' + created.id + ') but reading it back failed, so I could not confirm it is still a draft. Do not create it again: open the edit link and check it there. Read-back error: ' + verifyError
+      };
+    }
 
-  if (status !== 'draft') {
-    throw new Error('a post was created but its status reads "' + status + '", not draft. Open ' + editLink + ' and check it yourself; this plugin never sends any status other than draft.');
-  }
+    if (status !== 'draft') {
+      throw new Error('A post was created but its status reads "' + status + '", not draft. Open ' + editLink + ' and check it yourself. This plugin never sends any status other than draft');
+    }
 
-  return {
-    created: true,
-    id: created.id,
-    status: status,
-    title: headline,
-    slug: slug,
-    link: link,
-    edit_link: editLink,
-    tags: tagReport,
-    words: (parsed.header.words ? Number(parsed.header.words) : undefined),
-    image_caption_in_header: parsed.header.image || undefined,
-    notes_in_header: parsed.header.notes || undefined,
-    note: 'It is a draft. Publishing is yours to do in WordPress; this plugin has no publish path.'
-  };
+    return {
+      created: true,
+      verified: true,
+      id: created.id,
+      status: status,
+      title: headline,
+      slug: slug,
+      link: (check && check.link) || created.link,
+      edit_link: editLink,
+      tags: tagReport,
+      tags_failed: tagsFailed,
+      words: parsed.header.words ? Number(parsed.header.words) : undefined,
+      image_caption_in_header: parsed.header.image || undefined,
+      notes_in_header: parsed.header.notes || undefined,
+      note: 'It is a draft and it was read back as a draft. Publishing is yours to do in WordPress; this plugin has no publish path.'
+    };
+  });
 }
 
 async function wpListDrafts(args) {
@@ -332,7 +406,7 @@ async function wpListDrafts(args) {
     status: post.status,
     modified: post.modified,
     link: post.link,
-    edit_link: config.site_url.replace(/\/+$/, '') + '/wp-admin/post.php?post=' + post.id + '&action=edit'
+    edit_link: adminLink(config.site_url, post.id)
   }));
   return { count: rows.length, drafts: rows };
 }
@@ -362,7 +436,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.type !== 'mcp_tool_call') return false;
   const handler = TOOLS[message.tool];
   if (!handler) {
-    sendResponse(failure('unknown tool: ' + String(message.tool)));
+    sendResponse(failure('Unknown tool: ' + String(message.tool)));
     return false;
   }
   Promise.resolve()
