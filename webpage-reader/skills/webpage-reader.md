@@ -26,8 +26,14 @@ The result is JSON with `url` (after redirects), `status`, `ok`, `content_type`,
 - Pages behind a login or a paywall: the fetch does not carry your browser cookies, so you get the logged-out or blocked version.
 - PDFs and other binaries: the text is not extracted, you get the raw bytes as text.
 
+## Encodings and content types
+
+- The page is decoded with its own character set, from the header or a `<meta charset>` tag, so a windows-1252 page does not come back as mojibake.
+- A PDF, image, audio or video is refused with a sentence rather than returned as garbage.
+- A page that returns almost no text gets a `warning` field: it probably builds its content in the browser, so use AntiGem's browser tools instead.
+
 ## Limits
 
-- 30 second timeout per request.
+- 25 second timeout per request.
 - 20000 characters by default, 60000 maximum, so long pages need a second call or a narrower source.
 - One URL per call. For several links, call it once per link.
