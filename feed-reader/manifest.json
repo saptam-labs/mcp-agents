@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "id": "feed-reader",
+  "name": "Feed Reader",
+  "version": "0.1.0",
+  "description": "Read RSS and Atom feeds as structured items, and ask for only the items that are new since the last check, so a phone-hosted agent can watch news sources without re-reading everything.",
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "permissions": ["storage"],
+  "mcp_tools": [
+    {
+      "name": "fetch_feed",
+      "description": "Fetch an RSS or Atom feed and return its title and items: title, link, published date, a short plain-text summary and an id. Up to 20 items by default, 100 maximum. Use it when you want the current contents of a feed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {"type": "string", "description": "Absolute http(s) address of the RSS or Atom feed."},
+          "limit": {"type": "integer", "description": "Maximum items to return, 1 to 100. Default 20."}
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "check_feed",
+      "description": "Fetch a feed and return only the items that were not returned by an earlier check_feed for the same URL. Remembers what it has seen on the phone, so a repeated call reports genuinely new items. Use it for watching a source.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {"type": "string", "description": "Absolute http(s) address of the RSS or Atom feed."},
+          "limit": {"type": "integer", "description": "Maximum new items to return, 1 to 100. Default 20."}
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_feeds",
+      "description": "List the feeds this plugin has checked before, with the time of the last check and how many items it is remembering as seen.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ]
+}
