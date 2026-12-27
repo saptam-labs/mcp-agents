@@ -9,7 +9,7 @@ Everything follows the SDK as documented for AntiGem 2.0.4-beta.2. The repositor
 | Plugin | What it gives the agent | Why it earns a place |
 | --- | --- | --- |
 | **News Studio** (0.2.0) | `news_sources`, `news_pull`, `news_brief`, `news_read`, `news_draft`, `news_queue`, `news_mark` | The first studio, not a single tool: it owns the whole news loop from feed to finished draft file. Freshness-ranked, resumable, and it needs no publishing rights. |
-| **WordPress Drafts** (0.1.0) | `wp_setup`, `wp_status`, `wp_create_draft`, `wp_list_drafts`, `wp_forget` | The last step before a person: a News Studio draft becomes a WordPress draft through the REST API. Drafts only, by design and by code. |
+| **WordPress Drafts** (0.2.0) | `wp_setup`, `wp_status`, `wp_create_draft`, `wp_list_drafts`, `wp_forget` | The last step before a person: a News Studio draft becomes a WordPress draft through the REST API. Drafts only, by design and by code. |
 | **Phone Files** (0.1.0) | `list_files`, `read_file`, `write_file`, `file_info` over the terminal home, `~/` and `/sdcard` | The server's hands on disk. Notes, plans, logs and generated output survive a chat ending or the app restarting. Without it, every result lives only in the conversation. |
 | **Feed Reader** (0.1.0) | `fetch_feed`, `check_feed`, `list_feeds` for RSS and Atom | Watching sources without re-reading them. `check_feed` remembers what it has already reported, so a repeat call says what is genuinely new, which is what a news workflow needs. |
 | **Webpage Reader** (0.1.0) | `fetch_page_text` for any http(s) URL | Turns a link into clean text with the title and status. Cheaper than opening the browser and far cheaper than pasting a page into the chat. |
@@ -45,6 +45,12 @@ It reads the `.txt` drafts News Studio writes and creates them on the site as **
 - `wp_forget` removes the stored credentials.
 
 The limit is in the code, not only in the docs: the only status the worker ever sends is `draft`, and after creating a post it reads it back and refuses to report success unless the site says `draft`. If the site ever reports anything else, it stops and says so.
+
+**When a create is not answered, it says so instead of asking for a retry.** Three outcomes, and the wording matters because a wrong one makes a person create the post twice:
+
+- created and read back as a draft: success, with the edit link.
+- created, but the read-back failed or timed out: `created: true, verified: false`, with the edit link and "do not create it again".
+- the create request itself never answered: `created: "unknown"`, with the draft list link and an instruction to check for that slug before doing anything else. Nothing is retried automatically.
 
 **Tested against a mock, not a real WordPress.** No PHP on the test machine, so I could not stand one up; instead I ran it against a local HTTP server implementing the documented REST endpoints (`/users/me`, `/posts` with slug and status filters, `POST /posts`, `/posts/<id>`, `/tags`), with Basic auth enforced. Every path was exercised: no credentials, setup from a password file, status, create, duplicate refusal, listing, a rejected password (401), a post that comes back as `publish` (the guard fires), a file with no headline, and a missing file. It has not been pointed at businessupturn.com or any live site.
 
@@ -98,7 +104,7 @@ Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` f
 - **Webpage Reader**: a real fetch of example.com returns status 200, title "Example Domain" and 171 characters; bad URL, unknown tool and unreachable host return clean errors.
 - **JSON Tools**: query by dot and bracket path, out-of-range index, shape, and valid and invalid JSON all behave as described.
 - **News Studio 0.2.0**: 43 automated checks, all passing, against live sources and a local fixture server. Covered: empty state, live Hacker News and BBC feeds, a source that hangs past the timeout while others still return, an HTML page posing as a feed, a 404 feed, a 500-item feed, a feed with no dates, a 200 KB article truncated at the cap, a 404 article, unicode and quoted headlines, a draft-name collision, two drafts at once, two pulls at once, the item-store ceiling, and every error message checked for being a sentence rather than a stack trace.
-- **WordPress Drafts**: mock REST server as described above; every tool and every error path behaved.
+- **WordPress Drafts 0.2.0**: 35 checks across four mock server behaviours (normal, tag creation refused, create never answered, read-back never answered). Covered: setup and status, create and read-back, duplicate refusal, two creates at once, missing and oversized draft files, a file that is not a draft, tag reuse and creation, a tag that cannot be created, listing, forget, and every error message checked for being a sentence.
 
 **Not yet run inside AntiGem.** Nobody has installed these on a phone yet, so the first install is the real test. `chrome.antigem` file calls in particular are stubbed in the tests: they follow the documented contract, but only the app can prove them.
 
