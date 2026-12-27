@@ -114,7 +114,8 @@ These are documented behaviours that the worker relies on and that a Node stub c
 
 - that AntiGem's manifest parser accepts this package as written (the contract here is my reading of the SDK pages, checked field by field by a validator, not the app's own loader);
 - that `chrome.antigem.writeFile` creates the `~/news-drafts` directory when it is missing;
-- that `chrome.storage.local` keeps the queue across a reload, and how it behaves at its quota;
+- that `chrome.storage.local` keeps news-studio's queue and phone-files' write records across a reload, and how it behaves at its quota (the two plugins use separate keys and do not collide);
+- that `chrome.antigem.writeFile` leaves a half-written file on disk when it is interrupted instead of removing it. The integrity record exists for exactly that case; if the app cleans up after itself, the warning simply never appears;
 - that the MCP bridge delivers `{type:"mcp_tool_call", tool, args}` and returns the reply exactly as documented, inside the 180 second deadline;
 - that the fetch available to a worker resolves the way Node's does for these feeds and pages (it is the Node host's fetch, without browser cookies).
 
