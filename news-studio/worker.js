@@ -417,24 +417,27 @@ async function newsDraft(args) {
   if (!item) throw new Error('no queued item with id ' + id);
 
   const now = new Date();
-  const front = [
-    '---',
-    'headline: ' + JSON.stringify(headline),
-    'source: ' + JSON.stringify(item.source_name || ''),
-    'source_url: ' + JSON.stringify(item.source_url || ''),
-    'item_url: ' + JSON.stringify(item.link || ''),
-    'published: ' + JSON.stringify(item.published || ''),
-    'drafted: ' + JSON.stringify(now.toISOString()),
-    'tags: ' + JSON.stringify(tags),
-    'image_caption: ' + JSON.stringify(oneLine(args.image_caption || '', 300)),
-    'notes: ' + JSON.stringify(oneLine(args.notes || '', 600)),
-    'word_count: ' + body.split(/\s+/).filter(Boolean).length,
-    '---',
+  const words = body.split(/\s+/).filter(Boolean).length;
+  const rule = '-'.repeat(60);
+  const header = [
+    'NEWS STUDIO DRAFT',
+    '',
+    'Headline: ' + headline,
+    'Source: ' + (item.source_name || ''),
+    'Feed: ' + (item.source_url || ''),
+    'Item: ' + (item.link || ''),
+    'Published: ' + (item.published || 'not given by the feed'),
+    'Drafted: ' + now.toISOString(),
+    'Tags: ' + (tags.length ? tags.join(', ') : 'none yet'),
+    'Image: ' + (oneLine(args.image_caption || '', 300) || 'none chosen yet'),
+    'Words: ' + words,
+    'Notes: ' + (oneLine(args.notes || '', 600) || 'none'),
+    rule,
     ''
   ].join('\n');
 
-  const path = DRAFT_DIR + '/' + isoDay(now) + '-' + slugify(headline) + '.md';
-  const written = await chrome.antigem.writeFile({ path: path, data: front + '# ' + headline + '\n\n' + body + '\n', encoding: 'utf8' });
+  const path = DRAFT_DIR + '/' + isoDay(now) + '-' + slugify(headline) + '.txt';
+  const written = await chrome.antigem.writeFile({ path: path, data: header + body + '\n', encoding: 'utf8' });
 
   await serial(async () => {
     const latest = await readState();
@@ -449,7 +452,7 @@ async function newsDraft(args) {
   return {
     id: id,
     path: written.path,
-    word_count: body.split(/\s+/).filter(Boolean).length,
+    word_count: words,
     tags: tags,
     status: 'drafted'
   };
