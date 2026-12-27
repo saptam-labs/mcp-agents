@@ -17,7 +17,21 @@ News Studio
 0.1.0
 - First version: sources, freshness-ranked pull, brief, read, draft, queue and mark.
 
-WordPress Drafts, Phone Files, Feed Reader, Webpage Reader, JSON Tools
+WordPress Drafts
+
+0.2.0
+- Hardened before first install: 35 checks across four mock server behaviours.
+- An unanswered create is reported as unknown, with the draft list link and an instruction to check the slug first. It never says "failed" when the post may exist.
+- A create that succeeds but cannot be read back is reported as created and unverified, with the edit link and "do not create it again".
+- Creating is serialised, so two creates at once cannot both pass the duplicate check.
+- A tag that cannot be created no longer disappears silently: the draft is still created and the failed tags are listed.
+- The duplicate refusal now includes the existing post's edit link.
+- Every error message starts with a capital and reads as a sentence.
+
+0.1.0
+- First version: drafts only, no publish path.
+
+Phone Files, Feed Reader, Webpage Reader, JSON Tools
 
 0.1.0
 - First versions, tested headless. Hardening pass still to come.
