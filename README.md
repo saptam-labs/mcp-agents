@@ -1,20 +1,22 @@
-# AntiGem plugins
+# AntiGem plugins and MCP servers
 
-Plugins for [AntiGem](https://antigem.github.io/docs/), the Android IDE that runs coding agents on the phone. These are built for a phone that acts as a small agent server: they give the agents file access, feed reading, clean page text and cheap JSON handling, so work can happen on the phone without a laptop in the loop.
+Tools that give an AI agent real work to do with a phone or a laptop: read feeds, save drafts, fetch a page as text, query a JSON blob, run a YouTube channel. Every capability is a **standalone MCP server** first, so any MCP-capable agent can run it, and the AntiGem packages at the bottom are an optional second route for the phone.
 
-Everything follows the SDK as documented for AntiGem 2.0.4-beta.2. The repository is private, so read **Install** before you try to add it from the app.
+Nothing here needs an account, a key, npm, a build step or a configuration file. Node 18 or newer is the only requirement.
 
 ## The MCP servers
 
-Each capability is a standalone MCP server first: **one file, no npm install, no build step, nothing to configure beyond a state directory**. Any MCP-capable agent can run it, and the file can be copied anywhere.
+One file per capability. Copy the file anywhere, run it with `node`, point your agent at it.
 
-| Server | File | Needs |
+| Server | What it gives an agent | Install |
 | --- | --- | --- |
-| **News Studio** | `servers/news-studio/news-mcp.mjs` | Node 18 or newer. Nothing else, and no configuration at all: state defaults to `~/.news-studio`. |
+| **News Studio** | A whole news loop: pull feeds, rank what is new by freshness, read one item, save a finished draft as a plain-text file, and keep the queue so a run resumes. | `node servers/news-studio/news-mcp.mjs` |
+| **Webpage Reader** | A URL as clean readable text with its title, decoded in the page's own character set. | `node servers/webpage-reader/webpage-mcp.mjs` |
+| **JSON Tools** | One value out of a large JSON document, its shape, or whether it is valid and where it breaks. | `node servers/json-tools/json-mcp.mjs` |
 
-```sh
-node news-mcp.mjs
-```
+The only setting any of them takes is where to keep state, and only News Studio has state: it defaults to `~/.news-studio`. Webpage Reader and JSON Tools need no configuration at all.
+
+An agent config looks like this, with the path to the file you copied:
 
 ```json
 {
@@ -24,11 +26,23 @@ node news-mcp.mjs
 }
 ```
 
-Each server has its own README next to it with the config block, the tool list and what it writes.
+### [News Studio](servers/news-studio/README.md)
 
-The AntiGem packages below are a second, optional route to the same behaviour on the phone. The logic lives once, in `packages/<name>-core/`; `node build.mjs` writes the single-file server from it, and the plugin adapter is built from the same core so a guard cannot exist in one and not the other. `node build.mjs --check` fails if a committed server file is out of date.
+Seven tools around one workflow: sources, pull, brief, read, draft, queue, mark. Scoring is `weight / (1 + age_hours)^1.5`, so a fresh item beats a stale one by a wide margin, and items older than 36 hours never enter the queue. Drafts are plain text with a labelled header, written inside its state directory. It publishes nothing and holds no credentials. [Install, tools and limits](servers/news-studio/README.md)
 
-## The plugins
+### [Webpage Reader](servers/webpage-reader/README.md)
+
+One tool, `fetch_page_text`: a URL in, the readable text, title, status and charset out. Scripts and styles are dropped, a PDF or an image is refused with a sentence rather than returned as garbage, and a page that builds itself in the browser comes back with a warning instead of an empty string. No state, no configuration. [Install, tools and limits](servers/webpage-reader/README.md)
+
+### [JSON Tools](servers/json-tools/README.md)
+
+Three tools: `json_query`, `json_shape`, `json_validate`. Built for context economy, so an agent reads one field or the shape of a 200 KB response instead of pouring it into the conversation. `__proto__` and `constructor` cannot be used to reach the prototype, and a parse error reports where the document breaks even when the engine does not. No files, no network, no storage. [Install, tools and limits](servers/json-tools/README.md)
+
+### How this repository is laid out
+
+The logic lives once, in `packages/<name>-core/`. `node build.mjs` writes each single-file server from its core, and `node build.mjs --check` fails if a committed server file is out of date, so a server and its core cannot drift apart. The AntiGem packages are built from the same cores, so a safety rule cannot exist in one route and not the other.
+
+## The AntiGem plugins
 
 | Plugin | What it gives the agent | Why it earns a place |
 | --- | --- | --- |
@@ -77,7 +91,7 @@ The limit is in the code, not only in the docs: the only status the worker ever 
 - created, but the read-back failed or timed out: `created: true, verified: false`, with the edit link and "do not create it again".
 - the create request itself never answered: `created: "unknown"`, with the draft list link and an instruction to check for that slug before doing anything else. Nothing is retried automatically.
 
-**Tested against a mock, not a real WordPress.** No PHP on the test machine, so I could not stand one up; instead I ran it against a local HTTP server implementing the documented REST endpoints (`/users/me`, `/posts` with slug and status filters, `POST /posts`, `/posts/<id>`, `/tags`), with Basic auth enforced. Every path was exercised: no credentials, setup from a password file, status, create, duplicate refusal, listing, a rejected password (401), a post that comes back as `publish` (the guard fires), a file with no headline, and a missing file. It has not been pointed at businessupturn.com or any live site.
+**Tested against a mock, not a real WordPress.** No PHP on the test machine, so I could not stand one up; instead I ran it against a local HTTP server implementing the documented REST endpoints (`/users/me`, `/posts` with slug and status filters, `POST /posts`, `/posts/<id>`, `/tags`), with Basic auth enforced. Every path was exercised: no credentials, setup from a password file, status, create, duplicate refusal, listing, a rejected password (401), a post that comes back as `publish` (the guard fires), a file with no headline, and a missing file. It has not been pointed at any live site.
 
 ## YouTube Studio: the channel, from the phone
 
@@ -117,9 +131,9 @@ The worker receives `{type: "mcp_tool_call", tool, args}` through `chrome.runtim
 
 ## Install, on the phone
 
-The app reads plugin **repositories** only from public GitHub repositories. This one is private, so use the ZIP route, or make the repository public and use the repository route.
+The app reads plugin **repositories** only from public GitHub repositories. If this repository is private, use the ZIP route; once it is public, the repository route works and gives updates in one tap.
 
-**Route A, ZIP (works today with the private repository):**
+**Route A, ZIP (works either way):**
 
 1. Get the ZIP for the plugin you want: each plugin folder zips separately, with `manifest.json` at the top of the ZIP.
 2. In AntiGem: **☰ → Settings → Custom AntiGem Plugins → Install ZIP**.
@@ -228,3 +242,7 @@ Keep the `version` in the manifest and in `antigem-plugins.json` identical. The 
 - Public repositories only, for the Repositories tab.
 - Per plugin: 5000 files, 32 MiB per file, 128 MiB total.
 - Plugins run real code on the device. Only install ones you have read.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). Use it, change it, ship it; keep the copyright line.
