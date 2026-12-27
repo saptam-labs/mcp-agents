@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // mcp-doctor MCP server. Generated from packages/doctor-core/index.js by build.mjs.
 // Single file, no dependencies, no npm install. Run it with: node doctor-mcp.mjs
+// State lives in one directory, by default ~/.mcp-doctor, and can be changed with --state DIR.
 // MCP Doctor MCP server. This is a template: build.mjs concatenates the core
 // into it and writes doctor-mcp.mjs, which is the file people run.
 //
