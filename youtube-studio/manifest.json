@@ -1,0 +1,317 @@
+{
+  "manifest_version": 3,
+  "id": "youtube-studio",
+  "name": "YouTube Studio",
+  "version": "0.1.0",
+  "description": "Run a YouTube channel from an agent: channel overview, search and read videos, upload private videos with title, description, tags and thumbnail, edit metadata, set thumbnails, schedule a publish time, delete one video with its title as confirmation, and audit the channel for concrete fixes.",
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "permissions": [
+    "storage",
+    "antigemFiles"
+  ],
+  "mcp_tools": [
+    {
+      "name": "auth_setup",
+      "description": "Find the OAuth client JSON that was downloaded from the Google Cloud console and save its client id and secret on the phone. Looks in Downloads for a client_secret*.json file unless a path is given. Run this once, before auth_begin.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Full path to the client_secret JSON, if it is not in Downloads."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "auth_begin",
+      "description": "Start connecting to YouTube and return a short code and the page to enter it on. The person opens the page on any device, types the code and approves; then run auth_check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "auth_check",
+      "description": "Check once whether the code from auth_begin has been approved. Returns pending while it has not, and the channel once it has. Safe to call again; it respects Google's polling interval.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "auth_status",
+      "description": "Report whether YouTube is connected, which channel it is, and whether the saved connection still works. Use it when a call fails with a connection error.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "auth_forget",
+      "description": "Disconnect YouTube by deleting the saved tokens. Set forget_client to also delete the saved Google client, which means running auth_setup again.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "forget_client": {
+            "type": "boolean",
+            "description": "Also delete the saved client id and secret. Default false."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "channel_overview",
+      "description": "Channel totals (subscribers, views, video count) plus the most recent uploads with views, likes, comments, duration and privacy, and the average views of those uploads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recent": {
+            "type": "integer",
+            "description": "How many recent uploads to include, 1 to 50. Default 10."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_videos",
+      "description": "List the channel's videos, newest first, optionally filtered by a word in the title or description. Searches the channel's own uploads, not all of YouTube, so it stays cheap.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Word or phrase to match in the title or description. Case does not matter."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "How many matches to return, 1 to 100. Default 20."
+          },
+          "scan": {
+            "type": "integer",
+            "description": "How many recent uploads to look through, 1 to 500. Default 200."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_video",
+      "description": "Everything about one video: title, description, tags, category, privacy, publish time, views, likes, comments, duration and links to watch and edit it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "description": "The video id, as returned by list_videos or channel_overview."
+          }
+        },
+        "required": [
+          "video_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "upload_video",
+      "description": "Upload a video file from the phone as a private video, with title, description, tags, category and an optional thumbnail. Refuses any privacy other than private. If the upload is too big for one call it returns uploading:true and the next call is upload_continue, which resumes rather than restarting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Video file on the phone, for example /sdcard/Download/clip.mp4."
+          },
+          "title": {
+            "type": "string",
+            "description": "Video title, 100 characters at most."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description. The first line is what search shows."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tags, up to 500 characters in total when joined."
+          },
+          "category_id": {
+            "type": "string",
+            "description": "YouTube category id. 17 is Sports."
+          },
+          "thumbnail_path": {
+            "type": "string",
+            "description": "Image on the phone to use as the thumbnail, JPEG or PNG."
+          },
+          "made_for_kids": {
+            "type": "boolean",
+            "description": "Whether YouTube should mark this as made for kids. Default false."
+          }
+        },
+        "required": [
+          "path",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "upload_continue",
+      "description": "Resume the upload that upload_video left unfinished. It asks YouTube how much arrived and continues from there, so nothing is sent twice. Run it until the reply says uploaded.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "upload_status",
+      "description": "Report how far an unfinished upload has got, in bytes and percent, without sending anything.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_video",
+      "description": "Change a video's title, description, tags, category or default language, and return the before and after. It cannot change privacy: any privacy or publish-time argument is refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "description": "The video to edit."
+          },
+          "title": {
+            "type": "string",
+            "description": "New title, 100 characters at most."
+          },
+          "description": {
+            "type": "string",
+            "description": "New description."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "New tags. This replaces the old list."
+          },
+          "category_id": {
+            "type": "string",
+            "description": "New category id. 17 is Sports."
+          },
+          "default_language": {
+            "type": "string",
+            "description": "Language code for the title and description, for example en."
+          }
+        },
+        "required": [
+          "video_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_thumbnail",
+      "description": "Set a video's custom thumbnail from an image on the phone. JPEG or PNG, up to 50 MB.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "description": "The video to set the thumbnail on."
+          },
+          "path": {
+            "type": "string",
+            "description": "Image file on the phone."
+          }
+        },
+        "required": [
+          "video_id",
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "schedule_publish",
+      "description": "Set a time at which YouTube will publish a private video by itself. This is the only tool here that leads to a video going public, so it needs the video's exact current title and the confirmation word yes-publish-at-this-time. The reply states plainly that YouTube will publish it at that minute.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "description": "The private video to schedule."
+          },
+          "publish_at": {
+            "type": "string",
+            "description": "ISO 8601 date and time with a time zone offset, for example 2026-12-28T18:00:00+05:30. Must be at least five minutes ahead."
+          },
+          "confirm_title": {
+            "type": "string",
+            "description": "The video's exact current title, as read from get_video."
+          },
+          "confirm_publish": {
+            "type": "string",
+            "description": "Must be exactly yes-publish-at-this-time."
+          }
+        },
+        "required": [
+          "video_id",
+          "publish_at",
+          "confirm_title",
+          "confirm_publish"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "delete_video",
+      "description": "Permanently delete one video. Requires the video's exact current title as confirmation and returns the id and title it deleted. Refuses lists and bulk requests.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "description": "The single video to delete."
+          },
+          "confirm_title": {
+            "type": "string",
+            "description": "The video's exact current title, as read from get_video."
+          }
+        },
+        "required": [
+          "video_id",
+          "confirm_title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "audit_channel",
+      "description": "Check the channel and its recent videos for concrete, fixable problems: titles too long, short or all capitals, descriptions with no selling first line, missing or repeated tags, the default category, videos over three minutes that will not be Shorts, missing high-resolution thumbnails, and channel description, keywords and banner. Returns one issue and one fix per line, worst videos first.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "How many recent videos to check, 1 to 200. Default 50."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}
