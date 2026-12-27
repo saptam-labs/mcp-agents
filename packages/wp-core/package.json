@@ -1,0 +1,7 @@
+{
+  "name": "@antigem/wp-core",
+  "version": "0.3.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.js"
+}
