@@ -13,6 +13,7 @@ One file per capability. Copy the file anywhere, run it with `node`, point your 
 | **News Studio** | A whole news loop: pull feeds, rank what is new by freshness, read one item, save a finished draft as a plain-text file, and keep the queue so a run resumes. | `node servers/news-studio/news-mcp.mjs` |
 | **Webpage Reader** | A URL as clean readable text with its title, decoded in the page's own character set. | `node servers/webpage-reader/webpage-mcp.mjs` |
 | **JSON Tools** | One value out of a large JSON document, its shape, or whether it is valid and where it breaks. | `node servers/json-tools/json-mcp.mjs` |
+| **Feed Reader** | RSS, RDF and Atom as items, plus a check that returns only what is new since last time. | `node servers/feed-reader/feed-mcp.mjs` |
 
 The only setting any of them takes is where to keep state, and only News Studio has state: it defaults to `~/.news-studio`. Webpage Reader and JSON Tools need no configuration at all.
 
@@ -33,6 +34,10 @@ Seven tools around one workflow: sources, pull, brief, read, draft, queue, mark.
 ### [Webpage Reader](servers/webpage-reader/README.md)
 
 One tool, `fetch_page_text`: a URL in, the readable text, title, status and charset out. Scripts and styles are dropped, a PDF or an image is refused with a sentence rather than returned as garbage, and a page that builds itself in the browser comes back with a warning instead of an empty string. No state, no configuration. [Install, tools and limits](servers/webpage-reader/README.md)
+
+### [Feed Reader](servers/feed-reader/README.md)
+
+Three tools: `fetch_feed`, `check_feed`, `list_feeds`. `check_feed` remembers what it has already reported, so a repeated run says what is genuinely new instead of the same twenty items. RSS 2.0, RSS 1.0 (RDF) and Atom all parse, relative links resolve against the feed, duplicates inside one feed are dropped, and a feed that hangs stops at 15 seconds. Read-only, no credentials. [Install, tools and limits](servers/feed-reader/README.md)
 
 ### [JSON Tools](servers/json-tools/README.md)
 
