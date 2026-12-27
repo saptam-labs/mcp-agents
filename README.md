@@ -14,6 +14,7 @@ Everything follows the SDK as documented for AntiGem 2.0.4-beta.2. The repositor
 | **Feed Reader** (0.2.0) | `fetch_feed`, `check_feed`, `list_feeds` for RSS and Atom | Watching sources without re-reading them. `check_feed` remembers what it has already reported, so a repeat call says what is genuinely new, which is what a news workflow needs. |
 | **Webpage Reader** (0.2.0) | `fetch_page_text` for any http(s) URL | Turns a link into clean text with the title and status. Cheaper than opening the browser and far cheaper than pasting a page into the chat. |
 | **JSON Tools** (0.2.0) | `json_query`, `json_shape`, `json_validate` | Context economy. Ask for one field or the shape of a 200 KB response instead of pouring it into the conversation. |
+| **YouTube Studio** (0.1.0) | 16 tools: connect, `channel_overview`, `list_videos`, `get_video`, `upload_video`, `upload_continue`, `upload_status`, `update_video`, `set_thumbnail`, `schedule_publish`, `delete_video`, `audit_channel` | The channel itself, on the documented API instead of the Studio page. Uploads are private in code, deletion needs the video's exact title, and the audit returns one fix per line. |
 
 Each plugin also ships a **skill**: a Markdown guide the agent reads only when it needs it, so it knows the limits without being told every time.
 
@@ -53,6 +54,26 @@ The limit is in the code, not only in the docs: the only status the worker ever 
 - the create request itself never answered: `created: "unknown"`, with the draft list link and an instruction to check for that slug before doing anything else. Nothing is retried automatically.
 
 **Tested against a mock, not a real WordPress.** No PHP on the test machine, so I could not stand one up; instead I ran it against a local HTTP server implementing the documented REST endpoints (`/users/me`, `/posts` with slug and status filters, `POST /posts`, `/posts/<id>`, `/tags`), with Basic auth enforced. Every path was exercised: no credentials, setup from a password file, status, create, duplicate refusal, listing, a rejected password (401), a post that comes back as `publish` (the guard fires), a file with no headline, and a missing file. It has not been pointed at businessupturn.com or any live site.
+
+## YouTube Studio: the channel, from the phone
+
+The other six work on text and files. This one runs a channel, and it is the first plugin here that can spend something that does not come back.
+
+**Connection.** A Google OAuth client that he creates once in his own Cloud project, then a device code he types on any device with a browser. Free, no card, no billing account. The click order is in `skills/setup.md`, inside the plugin, so the guide travels with the code. The client secret is downloaded as a file and read off the phone; it never passes through the chat.
+
+**Private, in code.** `upload_video` sends `privacyStatus: private`, refuses `public` and `unlisted` with a sentence, refuses a smuggled privacy field, and no tool changes a video's privacy. After the upload it reads the video back and reports success only when YouTube says private; if the read-back fails it says the video exists and not to upload it again.
+
+**Deletion is the only irreversible call.** It needs the video's exact current title as confirmation, takes one id per call, refuses lists and bulk flags, and returns the id and title it deleted and logs them on the phone.
+
+**Scheduling is the one deliberate exception.** A publish time makes YouTube publish by itself, so it needs the exact title plus the word `yes-publish-at-this-time`, refuses any time in the past, and says plainly that YouTube will publish it at that minute.
+
+**Big uploads.** The worker reads the file, opens a resumable session, and pushes 4 MB chunks inside a 140 second budget. A 40 MB Short on a slow connection therefore comes back as `uploading: true` with a byte count, and `upload_continue` asks YouTube how much arrived and carries on from there. Nothing is sent twice and he is never told to upload again.
+
+**Quota, in the live numbers.** Uploads have their own bucket: 100 a day, 100 a minute. Search has its own 100 a day. Everything else shares 10,000 units a day, where a read is 1, an edit 50, a thumbnail 50 and a delete 50. That is roughly 100 uploads and 200 edits a day before anything runs out, which no one reaches by hand. The day resets at midnight Pacific, which is 1:30 PM India time.
+
+**What it cannot do.** Uploading needs the whole file read into the worker as one base64 string first, and no documentation says what size the phone will take; that is the first thing to watch on install. The API also cannot tell a custom thumbnail from an automatic one, so the audit says that rather than guessing. And it will not publish for him: that was the point.
+
+0.1.0 is its first release, and it went through the same pass as the other six before shipping.
 
 ## What a plugin is, in AntiGem's model
 
@@ -105,6 +126,7 @@ Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` f
 - **JSON Tools 0.2.0**: 26 checks. Nested, array, quoted, unicode and empty keys; `__proto__` and `constructor` cannot be used to reach the prototype, while a real `__proto__` key in the data is still readable; shape depth and array sampling; valid and invalid JSON with a position; a 500-level nested document does not crash; a 6 MB document is refused with a sentence.
 - **News Studio 0.2.0**: 43 automated checks, all passing, against live sources and a local fixture server. Covered: empty state, live Hacker News and BBC feeds, a source that hangs past the timeout while others still return, an HTML page posing as a feed, a 404 feed, a 500-item feed, a feed with no dates, a 200 KB article truncated at the cap, a 404 article, unicode and quoted headlines, a draft-name collision, two drafts at once, two pulls at once, the item-store ceiling, and every error message checked for being a sentence rather than a stack trace.
 - **WordPress Drafts 0.2.0**: 35 checks across four mock server behaviours (normal, tag creation refused, create never answered, read-back never answered). Covered: setup and status, create and read-back, duplicate refusal, two creates at once, missing and oversized draft files, a file that is not a draft, tag reuse and creation, a tag that cannot be created, listing, forget, and every error message checked for being a sentence.
+- **YouTube Studio 0.1.0**: 72 checks against a mock Google (device code, token refresh, resumable upload with 308s, videos, channel, thumbnails, delete) with a stubbed `chrome` host. Covered: no client file, a client file that is not JSON, the code before approval and after it, a revoked grant that clears itself, channel overview and averages, search over the uploads playlist, upload refused for public, unlisted, an unknown value and a smuggled `privacyStatus`, a title over 100 characters, a missing file and an empty file, a small upload that completes with its privacy read back, a 12 MB upload that stops inside the budget and finishes through `upload_continue` without resending, a second upload refused while one is pending, `update_video` before and after plus its refusal of privacy and publish-time arguments, a thumbnail set, scheduling refused for a wrong word, a missing time zone, a past time, a wrong title and a public video, deletion refused for a comma, an array and a bulk flag and for a wrong title, a real deletion that is logged, the audit's findings and fixes, an upload that cannot be verified reported as existing rather than failed, a Google 500 turned into a sentence, and every error message checked for being a sentence.
 
 **Not yet run inside AntiGem.** Nobody has installed these on a phone yet, so the first install is the real test. `chrome.antigem` file calls in particular are stubbed in the tests: they follow the documented contract, but only the app can prove them.
 
@@ -118,6 +140,10 @@ These are documented behaviours that the worker relies on and that a Node stub c
 - that `chrome.antigem.writeFile` leaves a half-written file on disk when it is interrupted instead of removing it. The integrity record exists for exactly that case; if the app cleans up after itself, the warning simply never appears;
 - that the MCP bridge delivers `{type:"mcp_tool_call", tool, args}` and returns the reply exactly as documented, inside the 180 second deadline;
 - that the fetch available to a worker resolves the way Node's does for these feeds and pages (it is the Node host's fetch, without browser cookies).
+- that `chrome.antigem.readFile` returns a 40 MB video as one base64 string without exhausting the worker, which is the one thing YouTube Studio cannot work around;
+- that a resumable upload session stays valid between two tool calls, which is what makes `upload_continue` work rather than restart;
+- that `chrome.storage.local` keeps the OAuth refresh token and the half-finished upload across a reload or an app restart;
+- that Google's consent screen behaves as the setup guide describes for an unverified personal app, including the Advanced link.
 
 If any of those differs, the fix is in the worker and ships as a new version.
 
@@ -158,6 +184,11 @@ phone-files/
 feed-reader/                  same shape, permissions: storage
 webpage-reader/               same shape, no permissions
 json-tools/                   same shape, no permissions
+youtube-studio/
+  manifest.json               16 tools, permissions: storage + antigemFiles
+  worker.js
+  skills/youtube-studio.md    how to use the tools, and the writing rules
+  skills/setup.md             the one-time Google connection, click by click
 ```
 
 ## Add another plugin
