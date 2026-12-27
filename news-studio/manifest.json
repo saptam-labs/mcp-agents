@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "id": "news-studio",
   "name": "News Studio",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A news workflow for the phone: pull RSS and Atom sources, rank by freshness, read one item as clean text, draft it to a plain-text file in house format, and keep the queue so an unattended run resumes where it stopped.",
   "background": {
     "service_worker": "worker.js"
