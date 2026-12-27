@@ -15,12 +15,26 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const checkOnly = process.argv.includes('--check');
 
+const TRANSPORT = 'servers/_shared/transport.fragment.js';
+
 const BUNDLES = [
   {
     name: 'news-studio',
     core: 'packages/news-core/index.js',
     template: 'servers/news-studio/bundle.template.js',
     out: 'servers/news-studio/news-mcp.mjs'
+  },
+  {
+    name: 'webpage-reader',
+    core: 'packages/webpage-core/index.js',
+    template: 'servers/webpage-reader/bundle.template.js',
+    out: 'servers/webpage-reader/webpage-mcp.mjs'
+  },
+  {
+    name: 'json-tools',
+    core: 'packages/json-core/index.js',
+    template: 'servers/json-tools/bundle.template.js',
+    out: 'servers/json-tools/json-mcp.mjs'
   }
 ];
 
@@ -29,6 +43,10 @@ let problems = 0;
 for (const bundle of BUNDLES) {
   const core = fs.readFileSync(path.join(ROOT, bundle.core), 'utf8');
   const template = fs.readFileSync(path.join(ROOT, bundle.template), 'utf8');
+  if (!template.includes('// __TRANSPORT__')) {
+    console.error('The template for ' + bundle.name + ' has no // __TRANSPORT__ marker');
+    process.exit(1);
+  }
   if (!template.includes('// __CORE__')) {
     console.error('The template for ' + bundle.name + ' has no // __CORE__ marker');
     process.exit(1);
@@ -40,7 +58,9 @@ for (const bundle of BUNDLES) {
     '// State lives in one directory, by default ~/.' + bundle.name + ', and can be changed with --state DIR.',
     ''
   ].join('\n');
-  const built = header + template.replace('// __CORE__', () => core);
+  const transport = fs.readFileSync(path.join(ROOT, TRANSPORT), 'utf8');
+  const built = header
+    + template.replace('// __CORE__', () => core).replace('// __TRANSPORT__', () => transport);
   const target = path.join(ROOT, bundle.out);
   const existing = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
 
