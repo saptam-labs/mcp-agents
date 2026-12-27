@@ -24,25 +24,25 @@ Does: takes a saved draft and creates it on the site as a draft. Never publishes
 Check: wp_setup, then wp_status. Reachable with your name means connected.
 
 
-3. PHONE FILES (0.1.0)
+3. PHONE FILES (0.2.0)
 ZIP phone-files.zip   folder phone-files
 Does: reads, writes and lists files on the phone, so work survives the chat.
 Check: list_files on home. Your own folders back means it works.
 
 
-4. FEED READER (0.1.0)
+4. FEED READER (0.2.0)
 ZIP feed-reader.zip   folder feed-reader
 Does: any RSS or Atom feed as a list, plus a check for what is new.
 Check: fetch_feed on a feed you read. Titles and dates back means it works.
 
 
-5. WEBPAGE READER (0.1.0)
+5. WEBPAGE READER (0.2.0)
 ZIP webpage-reader.zip   folder webpage-reader
 Does: a link as clean text with its title, without opening the browser.
 Check: fetch_page_text on an article. Text and a title back means it works.
 
 
-6. JSON TOOLS (0.1.0)
+6. JSON TOOLS (0.2.0)
 ZIP json-tools.zip   folder json-tools
 Does: one field out of a big JSON document, or just its shape.
 Check: json_validate on {"a":1}  Valid means it works.
