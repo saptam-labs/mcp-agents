@@ -46,3 +46,15 @@ It is cheaper than opening a browser and far cheaper than pasting a page into a 
 - A page that renders its text in the browser comes back with a warning that it probably did, rather than an empty string and no explanation.
 - It does not log in and has no cookies, so a page behind a sign-in is not readable.
 - 25 second timeout per request.
+
+## Safety rules
+
+- Read-only. It fetches and returns text; it never posts, edits or deletes anything anywhere.
+- It holds no state, so there is nothing to leak and nothing to clear.
+- It refuses non-text content types instead of guessing, and reports an HTTP error as an error rather than passing off a page of error HTML as the article.
+
+## What is tested, and what is not
+
+27 automated checks run the real server as a child process over stdio, against a local web server: a normal page, a windows-1252 page decoded from the header and from a `<meta>` tag, plain text, a redirect, a 404, a PDF, an empty shell page with its warning, `max_chars` truncation, a bad URL and an unreachable host. Every error message is checked for being a sentence.
+
+Not tested: a real login-protected page (it has no cookies, by design), and any site that blocks non-browser clients. A page that needs JavaScript to render will come back short with a warning; that is the honest answer rather than a failure.
