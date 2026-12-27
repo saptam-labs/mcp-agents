@@ -1,0 +1,23 @@
+ANTIGEM PLUGINS - WHAT CHANGED
+
+News Studio
+
+0.2.0
+- Hardened before first install: 43 automated checks against live feeds and a local fixture server.
+- Two drafts with the same headline no longer overwrite each other; the second gets -2 in its file name.
+- Drafting is serialised, so two drafts at once cannot race for the same file.
+- Reading an item whose page returns 404 or 500 now fails with a sentence instead of returning the error page as text.
+- Every error message starts with a capital and reads as a sentence, not a stack trace.
+- A feed that returns HTML, a feed that returns 404, and a feed that hangs past the timeout are each named in the pull result.
+- Documented in the README which behaviours only the app can prove.
+
+0.1.1
+- Drafts are saved as plain text (.txt) with a labelled header, not Markdown with front matter.
+
+0.1.0
+- First version: sources, freshness-ranked pull, brief, read, draft, queue and mark.
+
+WordPress Drafts, Phone Files, Feed Reader, Webpage Reader, JSON Tools
+
+0.1.0
+- First versions, tested headless. Hardening pass still to come.
