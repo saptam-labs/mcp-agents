@@ -2,12 +2,14 @@
   "manifest_version": 3,
   "id": "feed-reader",
   "name": "Feed Reader",
-  "version": "0.1.0",
-  "description": "Read RSS and Atom feeds as structured items, and ask for only the items that are new since the last check, so a phone-hosted agent can watch news sources without re-reading everything.",
+  "version": "0.2.0",
+  "description": "Read RSS, RDF and Atom feeds as structured items, and ask for only the items that are new since the last check, so a phone-hosted agent can watch sources without re-reading everything.",
   "background": {
     "service_worker": "worker.js"
   },
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "mcp_tools": [
     {
       "name": "fetch_feed",
@@ -15,10 +17,18 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "url": {"type": "string", "description": "Absolute http(s) address of the RSS or Atom feed."},
-          "limit": {"type": "integer", "description": "Maximum items to return, 1 to 100. Default 20."}
+          "url": {
+            "type": "string",
+            "description": "Absolute http(s) address of the RSS or Atom feed."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum items to return, 1 to 100. Default 20."
+          }
         },
-        "required": ["url"],
+        "required": [
+          "url"
+        ],
         "additionalProperties": false
       }
     },
@@ -28,10 +38,18 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "url": {"type": "string", "description": "Absolute http(s) address of the RSS or Atom feed."},
-          "limit": {"type": "integer", "description": "Maximum new items to return, 1 to 100. Default 20."}
+          "url": {
+            "type": "string",
+            "description": "Absolute http(s) address of the RSS or Atom feed."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum new items to return, 1 to 100. Default 20."
+          }
         },
-        "required": ["url"],
+        "required": [
+          "url"
+        ],
         "additionalProperties": false
       }
     },
