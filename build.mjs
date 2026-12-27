@@ -38,6 +38,12 @@ const BUNDLES = [
     out: 'servers/json-tools/json-mcp.mjs'
   },
   {
+    name: 'wp-drafts',
+    core: 'packages/wp-core/index.js',
+    template: 'servers/wp-drafts/bundle.template.js',
+    out: 'servers/wp-drafts/wp-mcp.mjs'
+  },
+  {
     name: 'feed-reader',
     core: 'packages/feed-core/index.js',
     template: 'servers/feed-reader/bundle.template.js',
