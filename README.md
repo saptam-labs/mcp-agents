@@ -15,6 +15,7 @@ One file per capability. Copy the file anywhere, run it with `node`, point your 
 | **JSON Tools** | One value out of a large JSON document, its shape, or whether it is valid and where it breaks. | `node servers/json-tools/json-mcp.mjs` |
 | **Feed Reader** | RSS, RDF and Atom as items, plus a check that returns only what is new since last time. | `node servers/feed-reader/feed-mcp.mjs` |
 | **WordPress Drafts** | A plain-text draft file becomes a draft on your WordPress site, read back to confirm it is still a draft. | `node servers/wp-drafts/wp-mcp.mjs` |
+| **YouTube Studio** | A whole channel: overview, search, private uploads with metadata and thumbnail, edits, scheduling, one-at-a-time deletion, and an audit that returns concrete fixes. | `node servers/youtube-studio/youtube-mcp.mjs` |
 
 The only setting any of them takes is where to keep state, and only News Studio has state: it defaults to `~/.news-studio`. Webpage Reader and JSON Tools need no configuration at all.
 
@@ -35,6 +36,10 @@ Seven tools around one workflow: sources, pull, brief, read, draft, queue, mark.
 ### [Webpage Reader](servers/webpage-reader/README.md)
 
 One tool, `fetch_page_text`: a URL in, the readable text, title, status and charset out. Scripts and styles are dropped, a PDF or an image is refused with a sentence rather than returned as garbage, and a page that builds itself in the browser comes back with a warning instead of an empty string. No state, no configuration. [Install, tools and limits](servers/webpage-reader/README.md)
+
+### [YouTube Studio](servers/youtube-studio/README.md)
+
+Sixteen tools around one channel, on the documented YouTube Data API rather than the Studio page. Uploads are private in code and read back to confirm it, deletion needs the video's exact current title and one id per call, and scheduling a publish time is the only thing that can lead to a video going public, behind two confirmations. Big files resume rather than restart. This is the one server that needs a Google Cloud project of your own, and only for this capability: the other five need no account at all. [Install, Google setup and limits](servers/youtube-studio/README.md)
 
 ### [WordPress Drafts](servers/wp-drafts/README.md)
 
