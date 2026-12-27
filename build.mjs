@@ -38,6 +38,12 @@ const BUNDLES = [
     out: 'servers/json-tools/json-mcp.mjs'
   },
   {
+    name: 'youtube-studio',
+    core: 'packages/youtube-core/index.js',
+    template: 'servers/youtube-studio/bundle.template.js',
+    out: 'servers/youtube-studio/youtube-mcp.mjs'
+  },
+  {
     name: 'wp-drafts',
     core: 'packages/wp-core/index.js',
     template: 'servers/wp-drafts/bundle.template.js',
