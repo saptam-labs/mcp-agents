@@ -213,7 +213,7 @@ async function getClient() {
   const stored = await host().storage.get(K_CLIENT);
   const client = stored && stored[K_CLIENT];
   if (!client || !client.client_id || !client.client_secret) {
-    fail('YouTube is not set up yet: run auth_setup so this plugin can read the client file you downloaded from the Google Cloud console');
+    fail('YouTube is not set up yet: run auth_setup so this server can read the client file you downloaded from the Google Cloud console');
   }
   return client;
 }
@@ -226,7 +226,7 @@ async function getTokens() {
 async function accessToken() {
   const tokens = await getTokens();
   if (!tokens || !tokens.refresh_token) {
-    fail('This plugin is not connected to YouTube yet: run auth_begin, approve the code on ' + DEVICE_URL + ', then run auth_check');
+    fail('This server is not connected to YouTube yet: run auth_begin, approve the code on ' + DEVICE_URL + ', then run auth_check');
   }
   const now = Date.now();
   if (tokens.access_token && tokens.expires_at && tokens.expires_at - now > 90000) return tokens.access_token;
@@ -324,7 +324,7 @@ async function statFile(path) {
 async function readBytes(path, capBytes) {
   const info = await statFile(path);
   if (capBytes && info.size > capBytes) {
-    fail('That file is ' + mb(info.size) + ', over the ' + mb(capBytes) + ' this plugin will read in one go');
+    fail('That file is ' + mb(info.size) + ', over the ' + mb(capBytes) + ' this server will read in one go');
   }
   let base64 = '';
   try {
@@ -479,7 +479,7 @@ async function authCheck() {
   }
 
   const data = response.json || {};
-  if (!data.access_token || !data.refresh_token) fail('Google approved the connection but did not return the tokens this plugin needs');
+  if (!data.access_token || !data.refresh_token) fail('Google approved the connection but did not return the tokens this server needs');
   await host().storage.remove(K_DEVICE);
   await host().storage.set({
     [K_TOKENS]: {
@@ -679,9 +679,9 @@ function privacyRefusal(requested) {
   const value = String(requested || '').toLowerCase().trim();
   if (!value || value === 'private') return 'private';
   if (value === 'public' || value === 'unlisted') {
-    fail('This plugin only uploads private videos, and "' + value + '" was refused. Upload it private and publish it yourself, or use schedule_publish if you want a time set');
+    fail('This server only uploads private videos, and "' + value + '" was refused. Upload it private and publish it yourself, or use schedule_publish if you want a time set');
   }
-  fail('Unknown privacy value "' + requested + '". This plugin only uploads private videos');
+  fail('Unknown privacy value "' + requested + '". This server only uploads private videos');
   return 'private';
 }
 
@@ -855,7 +855,7 @@ async function recoverByTitle(title) {
 async function uploadVideo(args) {
   privacyRefusal(optionalString(args, 'privacy'));
   const sneaky = ['privacyStatus', 'privacy_status', 'status', 'publish_at', 'publishAt'].find((key) => args && args[key] !== undefined);
-  if (sneaky) fail('This plugin sets the privacy itself and ignores "' + sneaky + '". Uploads are always private');
+  if (sneaky) fail('This server sets the privacy itself and ignores "' + sneaky + '". Uploads are always private');
   const chosen = optionalString(args, 'path') || host().defaultVideoPath;
   if (!chosen || !String(chosen).trim()) fail('A video path is required: pass path, or start the server with --video FILE');
   const path = String(chosen).trim();
@@ -874,7 +874,7 @@ async function uploadVideo(args) {
   }
 
   const info = await statFile(path);
-  if (info.size > MAX_VIDEO_BYTES) fail('That video is ' + mb(info.size) + '; this plugin will not read more than ' + mb(MAX_VIDEO_BYTES) + ' in one upload');
+  if (info.size > MAX_VIDEO_BYTES) fail('That video is ' + mb(info.size) + '; this server will not read more than ' + mb(MAX_VIDEO_BYTES) + ' in one upload');
   if (info.size === 0) fail('That video file is empty');
 
   const snippet = { title: title, description: description };
@@ -990,7 +990,7 @@ async function updateVideo(args) {
   const forbidden = ['privacy', 'privacy_status', 'privacyStatus', 'publish_at', 'publishAt'];
   const attempted = forbidden.find((key) => args && args[key] !== undefined);
   if (attempted) {
-    fail('This plugin does not change privacy or publish times here: "' + attempted + '" was refused. Use schedule_publish if you want a publish time, or Studio for anything else');
+    fail('This server does not change privacy or publish times here: "' + attempted + '" was refused. Use schedule_publish if you want a publish time, or Studio for anything else');
   }
 
   const videos = await videosById([id], 'snippet,status');
@@ -1133,12 +1133,12 @@ async function schedulePublish(args) {
 async function deleteVideo(args) {
   const raw = args && args.video_id;
   if (raw === undefined || raw === null) fail('A video_id is required');
-  if (Array.isArray(raw)) fail('This plugin deletes one video per call, and a list was passed instead');
+  if (Array.isArray(raw)) fail('This server deletes one video per call, and a list was passed instead');
   const id = String(raw).trim();
   if (!id) fail('A video_id is required');
-  if (/[\s,]/.test(id)) fail('This plugin deletes one video per call, and "' + id + '" looks like more than one');
+  if (/[\s,]/.test(id)) fail('This server deletes one video per call, and "' + id + '" looks like more than one');
   if (args && (args.video_ids !== undefined || args.ids !== undefined || args.all === true || args.bulk === true)) {
-    fail('This plugin deletes one video per call, and a bulk request was refused');
+    fail('This server deletes one video per call, and a bulk request was refused');
   }
   const confirmTitle = needString(args, 'confirm_title', 'confirm_title');
 
@@ -1784,6 +1784,18 @@ const SERVICE = { name: 'youtube-studio', version: '0.2.0', tools: TOOLS, call: 
 // the protocol handling exists once. The bundle provides:
 //   SERVICE = { name, version, tools, call }
 // where tools is the MCP tool array and call(name, args) runs one tool.
+//
+// It speaks both eras of the protocol:
+// - legacy handshake revisions (2025-11-25 and earlier) through initialize,
+// - the modern per-request-metadata revision (2026-07-28) through the version
+//   in _meta, plus server/discover, which the specification requires.
+
+const PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+const LATEST_LEGACY = '2025-11-25';
+const MODERN_VERSIONS = ['2026-07-28'];
+const VERSION_META_KEY = 'io.modelcontextprotocol/protocolVersion';
+const SERVER_INFO_META_KEY = 'io.modelcontextprotocol/serverInfo';
+const UNSUPPORTED_VERSION_CODE = -32022;
 
 function sendMessage(message) {
   process.stdout.write(JSON.stringify(message) + '\n');
@@ -1793,38 +1805,96 @@ function sendResult(id, payload) {
   sendMessage({ jsonrpc: '2.0', id: id, result: payload });
 }
 
-function sendError(id, code, message) {
-  sendMessage({ jsonrpc: '2.0', id: id, error: { code: code, message: message } });
+function sendError(id, code, message, data) {
+  const error = { code: code, message: message };
+  if (data !== undefined) error.data = data;
+  sendMessage({ jsonrpc: '2.0', id: id, error: error });
 }
 
-function textResult(payload) {
-  return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
+function textResult(payload, modern) {
+  const result = { content: [{ type: 'text', text: JSON.stringify(payload) }] };
+  if (modern) result.resultType = 'complete';
+  return result;
+}
+
+function requestedVersion(request) {
+  const params = request && request.params;
+  const meta = params && params._meta;
+  if (meta && typeof meta[VERSION_META_KEY] === 'string') return meta[VERSION_META_KEY];
+  return null;
+}
+
+function capabilities() {
+  return { tools: {} };
+}
+
+function discoverResult() {
+  return {
+    resultType: 'complete',
+    supportedVersions: PROTOCOL_VERSIONS,
+    capabilities: capabilities(),
+    _meta: { [SERVER_INFO_META_KEY]: { name: SERVICE.name, version: SERVICE.version } },
+    instructions: SERVICE.instructions || undefined,
+    ttlMs: 3600000,
+    cacheScope: 'public'
+  };
+}
+
+function legacyVersionFor(asked) {
+  if (typeof asked === 'string' && PROTOCOL_VERSIONS.indexOf(asked) !== -1 && MODERN_VERSIONS.indexOf(asked) === -1) return asked;
+  return LATEST_LEGACY;
 }
 
 async function handleRequest(request) {
   const method = request.method;
   const params = request.params || {};
   const id = request.id;
+  const declared = requestedVersion(request);
 
+  // A request that declares a version we do not speak is refused with the
+  // error the specification defines, so a modern client can retry.
+  if (declared && PROTOCOL_VERSIONS.indexOf(declared) === -1) {
+    return sendError(id, UNSUPPORTED_VERSION_CODE, 'Unsupported protocol version', {
+      supported: PROTOCOL_VERSIONS,
+      requested: declared
+    });
+  }
+  const modern = declared !== null && MODERN_VERSIONS.indexOf(declared) !== -1;
+
+  if (method === 'server/discover') return sendResult(id, discoverResult());
   if (method === 'initialize') {
     return sendResult(id, {
-      protocolVersion: (params && params.protocolVersion) || '2024-11-05',
-      capabilities: { tools: {} },
-      serverInfo: { name: SERVICE.name, version: SERVICE.version }
+      protocolVersion: legacyVersionFor(params.protocolVersion),
+      capabilities: capabilities(),
+      serverInfo: { name: SERVICE.name, version: SERVICE.version },
+      instructions: SERVICE.instructions || undefined
     });
   }
   if (method === 'ping') return sendResult(id, {});
-  if (method === 'tools/list') return sendResult(id, { tools: SERVICE.tools });
+  if (method === 'tools/list') {
+    const result = { tools: SERVICE.tools };
+    if (modern) result.resultType = 'complete';
+    return sendResult(id, result);
+  }
   if (method === 'tools/call') {
+    if (typeof params.name !== 'string' || !params.name) {
+      return sendError(id, -32602, 'Invalid params: tools/call needs a tool name');
+    }
+    if (params.arguments !== undefined && (params.arguments === null || typeof params.arguments !== 'object' || Array.isArray(params.arguments))) {
+      return sendError(id, -32602, 'Invalid params: arguments must be an object');
+    }
+    if (!SERVICE.tools.some((tool) => tool.name === params.name)) {
+      return sendError(id, -32602, 'Invalid params: no tool named ' + params.name);
+    }
     try {
       const payload = await SERVICE.call(params.name, params.arguments || {});
-      return sendResult(id, textResult(payload));
+      return sendResult(id, textResult(payload, modern));
     } catch (err) {
-      return sendResult(id, { isError: true, content: [{ type: 'text', text: String((err && err.message) || err) }] });
+      const result = { isError: true, content: [{ type: 'text', text: String((err && err.message) || err) }] };
+      if (modern) result.resultType = 'complete';
+      return sendResult(id, result);
     }
   }
-  if (method === 'resources/list') return sendResult(id, { resources: [] });
-  if (method === 'prompts/list') return sendResult(id, { prompts: [] });
   if (method === 'notifications/initialized' || method === 'notifications/cancelled') return null;
   if (id === undefined || id === null) return null;
   return sendError(id, -32601, 'Unknown method: ' + String(method));
@@ -1841,7 +1911,7 @@ input.on('line', (line) => {
     try {
       request = JSON.parse(text);
     } catch (err) {
-      sendError(null, -32700, 'That line was not JSON');
+      sendError(null, -32700, 'Parse error: that line was not JSON');
       return;
     }
     if (Array.isArray(request)) {
@@ -1862,3 +1932,4 @@ process.on('uncaughtException', (err) => {
   process.stderr.write(SERVICE.name + ': ' + String((err && err.message) || err) + '\n');
   process.exit(1);
 });
+
