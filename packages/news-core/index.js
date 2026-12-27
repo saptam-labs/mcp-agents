@@ -233,7 +233,7 @@ async function fetchText(url) {
       signal: controller.signal,
       headers: {
         accept: 'application/rss+xml,application/atom+xml,application/xml,text/xml;q=0.9,text/html;q=0.8,*/*;q=0.5',
-        'user-agent': 'AntiGem-plugin-news-studio/0.3'
+        'user-agent': 'antigem-news-studio/0.3'
       }
     });
     const text = await response.text();
