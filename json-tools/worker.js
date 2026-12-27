@@ -4,13 +4,15 @@
 
 const MAX_RESULT_CHARS = 20000;
 const MAX_DEPTH = 6;
+const MAX_JSON_CHARS = 5000000;
 
 function parseDocument(text) {
   if (typeof text !== 'string') throw new Error('text must be a JSON string');
+  if (text.length > MAX_JSON_CHARS) throw new Error('That document is ' + text.length + ' characters, over the ' + MAX_JSON_CHARS + ' character limit');
   try {
     return JSON.parse(text);
   } catch (err) {
-    throw new Error('invalid JSON: ' + String((err && err.message) || err));
+    throw new Error('That is not valid JSON: ' + String((err && err.message) || err));
   }
 }
 
@@ -29,9 +31,9 @@ function parsePath(path) {
     if (ch === '[') {
       if (buffer) { segments.push(buffer); buffer = ''; }
       const close = trimmed.indexOf(']', i);
-      if (close === -1) throw new Error('unclosed [ in path');
+      if (close === -1) throw new Error('The path has an unclosed [ in it');
       const inner = trimmed.slice(i + 1, close).trim();
-      if (inner === '') throw new Error('empty [] in path');
+      if (inner === '') throw new Error('The path has an empty [] in it');
       segments.push(/^\d+$/.test(inner) ? Number(inner) : inner.replace(/^['"]|['"]$/g, ''));
       i = close;
       continue;
@@ -49,16 +51,16 @@ function valueAt(document, path) {
   for (const segment of segments) {
     walked.push(segment);
     if (current === null || typeof current !== 'object') {
-      throw new Error('path stopped at "' + walked.join('.') + '": that value is ' + (current === null ? 'null' : typeof current));
+      throw new Error('The path stopped at "' + walked.join('.') + '": that value is ' + (current === null ? 'null' : typeof current));
     }
     if (Array.isArray(current) && typeof segment !== 'number') {
       throw new Error('"' + segment + '" is not an array index at ' + walked.join('.'));
     }
     if (Array.isArray(current) && typeof segment === 'number' && (segment < 0 || segment >= current.length)) {
-      throw new Error('array at ' + (walked.slice(0, -1).join('.') || '(root)') + ' has ' + current.length + ' items, index ' + segment + ' is out of range');
+      throw new Error('The array at ' + (walked.slice(0, -1).join('.') || '(root)') + ' has ' + current.length + ' items, so index ' + segment + ' is out of range');
     }
-    if (!(segment in current)) {
-      throw new Error('no key "' + segment + '" at ' + (walked.slice(0, -1).join('.') || '(root)'));
+    if (!Object.prototype.hasOwnProperty.call(current, segment)) {
+      throw new Error('There is no key "' + segment + '" at ' + (walked.slice(0, -1).join('.') || '(root)'));
     }
     current = current[segment];
   }
@@ -138,7 +140,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.type !== 'mcp_tool_call') return false;
   const handler = TOOLS[message.tool];
   if (!handler) {
-    sendResponse(failure('unknown tool: ' + String(message.tool)));
+    sendResponse(failure('Unknown tool: ' + String(message.tool)));
     return false;
   }
   Promise.resolve()
