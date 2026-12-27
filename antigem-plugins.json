@@ -35,6 +35,13 @@
       "name": "JSON Tools",
       "version": "0.1.0",
       "description": "Query one field, describe the shape, or validate a JSON document instead of pasting the whole thing into the conversation."
+    },
+    {
+      "path": "wp-drafts",
+      "id": "wp-drafts",
+      "name": "WordPress Drafts",
+      "version": "0.1.0",
+      "description": "Creates a WordPress draft from a News Studio .txt draft through the REST API. Drafts only: no publish path, and every created post is read back to confirm it is still a draft."
     }
   ]
 }
