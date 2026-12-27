@@ -2,12 +2,32 @@
   "name": "Saptam's AntiGem plugins",
   "plugins": [
     {
+      "path": "phone-files",
+      "id": "phone-files",
+      "name": "Phone Files",
+      "version": "0.1.0",
+      "description": "Read, write, list and inspect files on the phone, so an agent's work survives the chat and the app restarting."
+    },
+    {
+      "path": "feed-reader",
+      "id": "feed-reader",
+      "name": "Feed Reader",
+      "version": "0.1.0",
+      "description": "Read RSS and Atom feeds, and ask for only the items that are new since the last check."
+    },
+    {
       "path": "webpage-reader",
       "id": "webpage-reader",
       "name": "Webpage Reader",
       "version": "0.1.0",
-      "description": "Fetch a web page and return its readable text, title and status, so an agent can read a link without opening the browser.",
-      "icon": "icon.svg"
+      "description": "Fetch a web page and return its readable text, title and status, so an agent can read a link without opening the browser."
+    },
+    {
+      "path": "json-tools",
+      "id": "json-tools",
+      "name": "JSON Tools",
+      "version": "0.1.0",
+      "description": "Query one field, describe the shape, or validate a JSON document instead of pasting the whole thing into the conversation."
     }
   ]
 }
