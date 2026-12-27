@@ -882,52 +882,56 @@ function expand(target) {
 configure(nodeHost);
 fs.mkdirSync(DRAFT_DIR, { recursive: true });
 
-// ---------- stdio JSON-RPC ----------
+const SERVICE = { name: SERVER_NAME, version: SERVER_VERSION, tools: NEWS_TOOLS, call: callTool };
 
-function send(message) {
+// Shared stdio transport. build.mjs injects this into every server bundle, so
+// the protocol handling exists once. The bundle provides:
+//   SERVICE = { name, version, tools, call }
+// where tools is the MCP tool array and call(name, args) runs one tool.
+
+function sendMessage(message) {
   process.stdout.write(JSON.stringify(message) + '\n');
 }
 
-function result(id, payload) {
-  send({ jsonrpc: '2.0', id: id, result: payload });
+function sendResult(id, payload) {
+  sendMessage({ jsonrpc: '2.0', id: id, result: payload });
 }
 
-function errorReply(id, code, message) {
-  send({ jsonrpc: '2.0', id: id, error: { code: code, message: message } });
+function sendError(id, code, message) {
+  sendMessage({ jsonrpc: '2.0', id: id, error: { code: code, message: message } });
 }
 
 function textResult(payload) {
   return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
 }
 
-async function handle(request) {
+async function handleRequest(request) {
   const method = request.method;
   const params = request.params || {};
   const id = request.id;
 
   if (method === 'initialize') {
-    return result(id, {
+    return sendResult(id, {
       protocolVersion: (params && params.protocolVersion) || '2024-11-05',
       capabilities: { tools: {} },
-      serverInfo: { name: SERVER_NAME, version: SERVER_VERSION }
+      serverInfo: { name: SERVICE.name, version: SERVICE.version }
     });
   }
-  if (method === 'ping') return result(id, {});
-  if (method === 'tools/list') return result(id, { tools: NEWS_TOOLS });
+  if (method === 'ping') return sendResult(id, {});
+  if (method === 'tools/list') return sendResult(id, { tools: SERVICE.tools });
   if (method === 'tools/call') {
-    const name = params.name;
     try {
-      const payload = await callTool(name, params.arguments || {});
-      return result(id, textResult(payload));
+      const payload = await SERVICE.call(params.name, params.arguments || {});
+      return sendResult(id, textResult(payload));
     } catch (err) {
-      return result(id, { isError: true, content: [{ type: 'text', text: String((err && err.message) || err) }] });
+      return sendResult(id, { isError: true, content: [{ type: 'text', text: String((err && err.message) || err) }] });
     }
   }
-  if (method === 'resources/list') return result(id, { resources: [] });
-  if (method === 'prompts/list') return result(id, { prompts: [] });
+  if (method === 'resources/list') return sendResult(id, { resources: [] });
+  if (method === 'prompts/list') return sendResult(id, { prompts: [] });
   if (method === 'notifications/initialized' || method === 'notifications/cancelled') return null;
   if (id === undefined || id === null) return null;
-  return errorReply(id, -32601, 'Unknown method: ' + String(method));
+  return sendError(id, -32601, 'Unknown method: ' + String(method));
 }
 
 const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -941,16 +945,16 @@ input.on('line', (line) => {
     try {
       request = JSON.parse(text);
     } catch (err) {
-      errorReply(null, -32700, 'That line was not JSON');
+      sendError(null, -32700, 'That line was not JSON');
       return;
     }
     if (Array.isArray(request)) {
-      for (const single of request) await handle(single);
+      for (const single of request) await handleRequest(single);
       return;
     }
-    await handle(request);
+    await handleRequest(request);
   }).catch((err) => {
-    errorReply(request && request.id, -32603, String((err && err.message) || err));
+    sendError(request && request.id, -32603, String((err && err.message) || err));
   });
 });
 
@@ -959,6 +963,6 @@ input.on('close', () => {
 });
 
 process.on('uncaughtException', (err) => {
-  process.stderr.write('news-studio: ' + String((err && err.message) || err) + '\n');
+  process.stderr.write(SERVICE.name + ': ' + String((err && err.message) || err) + '\n');
   process.exit(1);
 });
