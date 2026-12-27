@@ -794,53 +794,59 @@ if (typeof module !== 'undefined' && module.exports) {
 }
 
 
-// ---------- state directory ----------
+// Shared Node host pieces. build.mjs injects this into every server bundle
+// that needs a filesystem or durable state, so the store and the state
+// directory are written once. Expects fs, nodePath and os to be imported by
+// the bundle.
 
-function stateDir() {
-  const fromArg = process.argv.slice(2).find((arg) => arg.startsWith('--state='));
-  const fromFlag = process.argv.indexOf('--state') !== -1 ? process.argv[process.argv.indexOf('--state') + 1] : null;
-  const chosen = (fromArg ? fromArg.slice('--state='.length) : null) || fromFlag || process.env.NEWS_STUDIO_STATE || nodePath.join(os.homedir(), '.news-studio');
-  if (!chosen || typeof chosen !== 'string') throw new Error('The state directory must be a path');
-  const expanded = chosen === '~' ? os.homedir() : (chosen.startsWith('~/') ? nodePath.join(os.homedir(), chosen.slice(2)) : chosen);
-  return nodePath.resolve(expanded);
+function expandHome(target) {
+  const text = String(target);
+  if (text === '~') return os.homedir();
+  if (text.startsWith('~/')) return nodePath.join(os.homedir(), text.slice(2));
+  return nodePath.resolve(text);
 }
 
-const STATE = stateDir();
-const STATE_FILE = nodePath.join(STATE, 'state.json');
-const DRAFT_DIR = nodePath.join(STATE, 'drafts');
+// --state DIR, then <NAME>_STATE, then ~/.<name>
+function resolveStateDir(serverName) {
+  const args = process.argv.slice(2);
+  const inline = args.find((arg) => arg.startsWith('--state='));
+  const flagIndex = args.indexOf('--state');
+  const fromFlag = flagIndex !== -1 ? args[flagIndex + 1] : null;
+  const envName = serverName.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_STATE';
+  const chosen = (inline ? inline.slice('--state='.length) : null) || fromFlag || process.env[envName] || nodePath.join(os.homedir(), '.' + serverName);
+  return expandHome(chosen);
+}
 
-// ---------- host ----------
+// One JSON file, written atomically, one write at a time.
+function createStore(stateFile) {
+  let cache = null;
+  let writeChain = Promise.resolve();
 
-let cache = null;
-let writeChain = Promise.resolve();
-
-function loadState() {
-  if (cache) return cache;
-  try {
-    const text = fs.readFileSync(STATE_FILE, 'utf8');
-    const parsed = JSON.parse(text);
-    cache = parsed && typeof parsed === 'object' ? parsed : {};
-  } catch (err) {
-    cache = {};
+  function load() {
+    if (cache) return cache;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+      cache = parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (err) {
+      cache = {};
+    }
+    return cache;
   }
-  return cache;
-}
 
-function persist() {
-  const snapshot = JSON.stringify(cache, null, 2);
-  writeChain = writeChain.then(() => {
-    fs.mkdirSync(STATE, { recursive: true });
-    const temp = STATE_FILE + '.' + process.pid + '.tmp';
-    fs.writeFileSync(temp, snapshot);
-    fs.renameSync(temp, STATE_FILE);
-  }, () => {});
-  return writeChain;
-}
+  function persist() {
+    const snapshot = JSON.stringify(cache, null, 2);
+    writeChain = writeChain.then(() => {
+      fs.mkdirSync(nodePath.dirname(stateFile), { recursive: true });
+      const temp = stateFile + '.' + process.pid + '.tmp';
+      fs.writeFileSync(temp, snapshot);
+      fs.renameSync(temp, stateFile);
+    }, () => {});
+    return writeChain;
+  }
 
-const nodeHost = {
-  storage: {
+  return {
     get: async (keys) => {
-      const state = loadState();
+      const state = load();
       const wanted = Array.isArray(keys) ? keys : [keys];
       const out = {};
       wanted.forEach((key) => {
@@ -849,37 +855,43 @@ const nodeHost = {
       return out;
     },
     set: async (values) => {
-      const state = loadState();
+      const state = load();
       Object.keys(values || {}).forEach((key) => {
         state[key] = JSON.parse(JSON.stringify(values[key]));
       });
       await persist();
     }
-  },
-  files: {
+  };
+}
+
+function createFiles() {
+  return {
     stat: async (target) => {
-      const info = fs.statSync(expand(target));
-      return { path: info.isFile() ? expand(target) : expand(target), size: info.size, modified: info.mtimeMs, isFile: info.isFile() };
+      const full = expandHome(target);
+      const info = fs.statSync(full);
+      return { path: full, size: info.size, modified: info.mtimeMs, isFile: info.isFile() };
     },
     write: async ({ path: target, data }) => {
-      const full = expand(target);
+      const full = expandHome(target);
       fs.mkdirSync(nodePath.dirname(full), { recursive: true });
       fs.writeFileSync(full, data, 'utf8');
       return { path: full };
     }
-  },
-  fetch: (url, options) => globalThis.fetch(url, options),
-  draftDir: DRAFT_DIR
-};
-
-function expand(target) {
-  const text = String(target);
-  if (text === '~') return os.homedir();
-  if (text.startsWith('~/')) return nodePath.join(os.homedir(), text.slice(2));
-  return nodePath.resolve(text);
+  };
 }
 
-configure(nodeHost);
+
+const STATE = resolveStateDir('news-studio');
+const store = createStore(nodePath.join(STATE, 'state.json'));
+const DRAFT_DIR = nodePath.join(STATE, 'drafts');
+
+configure({
+  storage: store,
+  files: createFiles(),
+  fetch: (url, options) => globalThis.fetch(url, options),
+  draftDir: DRAFT_DIR
+});
+
 fs.mkdirSync(DRAFT_DIR, { recursive: true });
 
 const SERVICE = { name: SERVER_NAME, version: SERVER_VERSION, tools: NEWS_TOOLS, call: callTool };
