@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "id": "webpage-reader",
+  "name": "Webpage Reader",
+  "version": "0.1.0",
+  "description": "Fetch a web page and return its readable text, title and HTTP status, so an agent can read a link without opening the browser.",
+  "icon": "icon.svg",
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "mcp_tools": [
+    {
+      "name": "fetch_page_text",
+      "description": "Fetch an http(s) URL and return its readable text: page title, HTTP status, character count and the text itself, truncated to max_chars (default 20000, maximum 60000). Use it to read an article, a release note or a documentation page as plain text. It does not execute JavaScript on the page, so a page that builds its content in the browser may come back nearly empty.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Absolute http:// or https:// address to fetch."
+          },
+          "max_chars": {
+            "type": "integer",
+            "description": "Maximum characters of text to return. Default 20000, maximum 60000."
+          }
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
