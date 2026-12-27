@@ -2,12 +2,14 @@
   "manifest_version": 3,
   "id": "phone-files",
   "name": "Phone Files",
-  "version": "0.1.0",
-  "description": "Read, write and list files on the phone from an agent: terminal home, ~/ and /sdcard. Lets a server keep state, logs and outputs on disk instead of in the chat.",
+  "version": "0.2.0",
+  "description": "Read, write and list files on the phone from an agent: terminal home, ~/ and /sdcard. Refuses to replace a file unless told to, and flags a file whose write was interrupted.",
   "background": {
     "service_worker": "worker.js"
   },
-  "permissions": ["antigemFiles"],
+  "permissions": [
+    "antigemFiles"
+  ],
   "mcp_tools": [
     {
       "name": "list_files",
@@ -15,9 +17,18 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "path": {"type": "string", "description": "Directory to list. Defaults to ~."},
-          "recursive": {"type": "boolean", "description": "Walk subdirectories. Default false."},
-          "limit": {"type": "integer", "description": "Maximum entries, 1 to 2000. Default 200."}
+          "path": {
+            "type": "string",
+            "description": "Directory to list. Defaults to ~."
+          },
+          "recursive": {
+            "type": "boolean",
+            "description": "Walk subdirectories. Default false."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum entries, 1 to 2000. Default 200."
+          }
         },
         "additionalProperties": false
       }
@@ -28,10 +39,22 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "path": {"type": "string", "description": "File to read, inside terminal home, ~/ or /sdcard."},
-          "encoding": {"type": "string", "enum": ["utf8", "base64"], "description": "utf8 (default) or base64 for binary data."}
+          "path": {
+            "type": "string",
+            "description": "File to read, inside terminal home, ~/ or /sdcard."
+          },
+          "encoding": {
+            "type": "string",
+            "enum": [
+              "utf8",
+              "base64"
+            ],
+            "description": "utf8 (default) or base64 for binary data."
+          }
         },
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "additionalProperties": false
       }
     },
@@ -41,12 +64,31 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "path": {"type": "string", "description": "File to write, inside terminal home, ~/ or /sdcard."},
-          "data": {"type": "string", "description": "Content to write."},
-          "append": {"type": "boolean", "description": "Append instead of overwriting. Default false."},
-          "encoding": {"type": "string", "enum": ["utf8", "base64"], "description": "utf8 (default) or base64."}
+          "path": {
+            "type": "string",
+            "description": "File to write, inside terminal home, ~/ or /sdcard."
+          },
+          "data": {
+            "type": "string",
+            "description": "Content to write."
+          },
+          "append": {
+            "type": "boolean",
+            "description": "Append instead of overwriting. Default false."
+          },
+          "encoding": {
+            "type": "string",
+            "enum": [
+              "utf8",
+              "base64"
+            ],
+            "description": "utf8 (default) or base64."
+          }
         },
-        "required": ["path", "data"],
+        "required": [
+          "path",
+          "data"
+        ],
         "additionalProperties": false
       }
     },
@@ -56,9 +98,14 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "path": {"type": "string", "description": "Path to inspect."}
+          "path": {
+            "type": "string",
+            "description": "Path to inspect."
+          }
         },
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "additionalProperties": false
       }
     }
