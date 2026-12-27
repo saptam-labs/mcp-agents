@@ -18,7 +18,7 @@ Does: pulls your feeds, keeps what is new, ranks by freshness, reads one item, s
 Check: add a feed with news_sources, then news_pull. Items back with ages means it works.
 
 
-2. WORDPRESS DRAFTS (0.1.0)
+2. WORDPRESS DRAFTS (0.2.0)
 ZIP wp-drafts.zip   folder wp-drafts
 Does: takes a saved draft and creates it on the site as a draft. Never publishes; you press publish.
 Check: wp_setup, then wp_status. Reachable with your name means connected.
