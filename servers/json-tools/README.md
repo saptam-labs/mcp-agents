@@ -42,3 +42,15 @@ Anything that can start a stdio MCP server can run this. There is nothing else t
 - An invalid document reports a position even when the engine's own message does not, so an agent can look at the right place.
 - Every error is a sentence a person can act on: no stack traces, no bare `undefined`.
 - It is the cheapest server here to run anywhere, because it does nothing but arithmetic on a string.
+
+## Safety rules
+
+- No files, no network, no storage: it only ever sees the string you pass it.
+- `__proto__` and `constructor` cannot be used to reach the prototype of anything.
+- A document over 5,000,000 characters is refused rather than allowed to hang the process.
+
+## What is tested, and what is not
+
+Part of the same 27-check run: nested and quoted paths, a missing key, an out-of-range index, `__proto__` being refused, shape at a depth, valid and invalid documents with a position, an oversized document, and an unknown tool. Every error message is checked for being a sentence.
+
+Not tested: nothing here talks to a network or a disk, so what is left is Node's own JSON parser. If the engine changes its wording, the message changes; the position is computed by this server when the engine does not give one.
