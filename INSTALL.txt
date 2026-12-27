@@ -1,6 +1,6 @@
 ANTIGEM PLUGINS - INSTALL GUIDE
 
-Six plugins, installed one at a time, in this order. Each ZIP is its own install and the folder name must match exactly. None publishes anything, needs a paid service, or carries a key.
+Seven plugins, installed one at a time, in this order. Each ZIP is its own install and the folder name must match exactly. None publishes anything, needs a paid service, or carries a key.
 
 
 IF AN INSTALL FAILS
@@ -46,3 +46,11 @@ Check: fetch_page_text on an article. Text and a title back means it works.
 ZIP json-tools.zip   folder json-tools
 Does: one field out of a big JSON document, or just its shape.
 Check: json_validate on {"a":1}  Valid means it works.
+
+
+7. YOUTUBE STUDIO (0.1.0)
+ZIP youtube-studio.zip   folder youtube-studio
+Does: your channel from the agent. Channel totals, search your videos, upload a Short as private, edit title, description and tags, set a thumbnail, schedule a publish time, delete one video, and an audit that lists what to fix.
+Check: auth_setup, then auth_begin, then auth_check. It names your channel when it is connected.
+Setup: this one needs a Google connection before it works, and it is free with no card. Open the plugin's skill "Connecting YouTube" and follow it step by step; it takes about five minutes and it is done once.
+Safety: uploads are private and cannot be made public by the agent. Delete needs the video's exact title and only takes one video at a time. Schedule is the only thing that can publish, and it asks for two confirmations first.
