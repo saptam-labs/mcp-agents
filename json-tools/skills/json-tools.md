@@ -15,7 +15,8 @@ An API response of 200 KB pasted into a chat costs context you need for the actu
 
 ## Limits and habits
 
-1. `text` must be the JSON itself, not a URL. Fetch the document with the Webpage Reader plugin or the site's own tool first.
-2. Results are capped at 20000 characters and say so with `truncated: true`. Query deeper rather than raising the cap.
-3. Array indexes are numbers; quoted keys work for keys that contain dots: `["weird.key"]`.
-4. Paths are case-sensitive, exactly like the document.
+1. Documents are capped at 5,000,000 characters. Bigger than that and the tool refuses with a sentence rather than freezing.
+2. `text` must be the JSON itself, not a URL. Fetch the document with the Webpage Reader plugin or the site's own tool first.
+3. Results are capped at 20000 characters and say so with `truncated: true`. Query deeper rather than raising the cap.
+4. Array indexes are numbers; quoted keys work for keys that contain dots: `["weird.key"]`.
+5. Paths are case-sensitive, exactly like the document.
