@@ -26,7 +26,7 @@ The loop, and every step keeps state on the phone:
 2. `news_pull` fetches them all, drops anything it has seen before, and returns the freshest items ranked by age and weight, with `age_minutes`. One dead feed does not stop the others; it comes back in `sources_failed`.
 3. `news_brief` gives the queue with no network at all, which is what a repeated run should start with.
 4. `news_read` fetches one item and returns its text, and marks it read. Every claim in the draft has to come from there.
-5. The agent writes the article, then `news_draft` saves it to `~/news-drafts/<date>-<slug>.md` with front matter (headline, source, item URL, tags, image caption, notes, word count) and marks it drafted.
+5. The agent writes the article, then `news_draft` saves it to `~/news-drafts/<date>-<slug>.txt`: a labelled header (headline, source, feed, item URL, published, drafted, tags, image, words, notes), a rule, then the body with its `##` sections. Plain text, so any phone text viewer opens it, and the item is marked drafted.
 6. `news_mark` and `news_queue` keep the run honest about what was skipped, drafted or published, so the next run does not redo it.
 
 Scoring is `weight / (1 + age_hours)^1.5`: an item six hours old at weight 1 scores about 0.06 against 1.0 for a fresh one. Items older than `max_age_hours` (default 36) never enter the queue.
