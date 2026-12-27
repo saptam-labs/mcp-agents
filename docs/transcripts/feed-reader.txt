@@ -1,0 +1,27 @@
+# feed-reader — a real session, not a mock-up
+
+Every line below is output from an actual run. Start the server with:
+
+  node feed-mcp.mjs --state ./.state/feeds
+
+The client is the official MCP TypeScript SDK (@modelcontextprotocol/sdk),
+connecting over stdio exactly as Claude Desktop, Codex or Cursor would.
+
+--------------------------------------------------------------------------------
+
+initialize   -> server feed-reader 0.3.0
+tools/list   -> 3 tools: fetch_feed, check_feed, list_feeds
+
+> Read a feed.
+
+tools/call   fetch_feed {"url":"https://hnrss.org/newest","limit":3}
+             {"url":"https://hnrss.org/newest","feed_title":"Hacker News: Newest","format":"rss","count":3,"items":[{"title":"Catch common usability problems (with AI) before user testing","link":"https://www.userium.com/","published":"Sun, 27 Dec 2026 17:46:06 +0000","id":"https://news.ycombinator.com/item?id=51076259","summary":"Article URL: https://www.userium.com/ Comments URL: https://news.ycombinator.com/item?id=51076259 Points: 1 # Comments: 0"},{"title":"Radiance: Local AI inference engine for AMD GPUs","link":"https://git.stilldeadco.de/radiance/radiance-ro","published":"Sun, 27 Dec 2026 17:44:52 +0000","id":"https://news.ycombinator.com/item?id=51076240","summary":"Article URL: https://git.stil …
+
+> Now ask only for what is new.
+
+tools/call   check_feed {"url":"https://hnrss.org/newest","limit":3}
+             {"url":"https://hnrss.org/newest","feed_title":"Hacker News: Newest","format":"rss","first_run":true,"new_count":3,"items":[{"title":"Catch common usability problems (with AI) before user testing","link":"https://www.userium.com/","published":"Sun, 27 Dec 2026 17:46:06 +0000","id":"https://news.ycombinator.com/item?id=51076259","summary":"Article URL: https://www.userium.com/ Comments URL: https://news.ycombinator.com/item?id=51076259 Points: 1 # Comments: 0"},{"title":"Radiance: Local AI infere …
+
+--------------------------------------------------------------------------------
+
+What this transcript does not show: a logged-in page, a JavaScript-rendered page, or a feed behind a paywall.

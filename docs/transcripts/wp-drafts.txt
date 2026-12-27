@@ -1,0 +1,27 @@
+# wp-drafts — a real session, not a mock-up
+
+Every line below is output from an actual run. Start the server with:
+
+  node wp-mcp.mjs --state ./.state/wp
+
+The client is the official MCP TypeScript SDK (@modelcontextprotocol/sdk),
+connecting over stdio exactly as Claude Desktop, Codex or Cursor would.
+
+--------------------------------------------------------------------------------
+
+initialize   -> server wp-drafts 0.3.0
+tools/list   -> 5 tools: wp_setup, wp_status, wp_create_draft, wp_list_drafts, wp_forget
+
+> Is it set up yet?
+
+tools/call   wp_status {}
+             {"configured":false,"note":"Run wp_setup with site_url, username and app_password or app_password_file first."}
+
+> Try to create a draft without credentials.
+
+tools/call   wp_create_draft {"draft_path":"./missing-draft.txt"}
+             ERROR: No WordPress credentials are stored yet. Run wp_setup with site_url, username and app_password or app_password_file. Nothing was sent anywhere.
+
+--------------------------------------------------------------------------------
+
+What this transcript does not show: a real site or channel. Both need your own credentials, so the calls that need them are the ones left out.

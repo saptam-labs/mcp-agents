@@ -1,0 +1,27 @@
+# webpage-reader — a real session, not a mock-up
+
+Every line below is output from an actual run. Start the server with:
+
+  node webpage-mcp.mjs
+
+The client is the official MCP TypeScript SDK (@modelcontextprotocol/sdk),
+connecting over stdio exactly as Claude Desktop, Codex or Cursor would.
+
+--------------------------------------------------------------------------------
+
+initialize   -> server webpage-reader 0.3.0
+tools/list   -> 1 tools: fetch_page_text
+
+> Read a page as text.
+
+tools/call   fetch_page_text {"url":"https://example.com","max_chars":2000}
+             {"url":"https://example.com/","status":200,"ok":true,"content_type":"text/html; charset=utf-8","charset_used":"utf-8","title":"Example Domain","chars":171,"truncated":false,"text":"Example Domain This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes."}
+
+> Ask for something that is not a page.
+
+tools/call   fetch_page_text {"url":"https://example.com/nope"}
+             ERROR: The page returned HTTP 404. There is no article text to read at https://example.com/nope
+
+--------------------------------------------------------------------------------
+
+What this transcript does not show: a logged-in page, a JavaScript-rendered page, or a feed behind a paywall.

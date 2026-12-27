@@ -1,0 +1,37 @@
+# phone-files — a real session, not a mock-up
+
+Every line below is output from an actual run. Start the server with:
+
+  node files-mcp.mjs --root ./notes --state ./.state/files
+
+The client is the official MCP TypeScript SDK (@modelcontextprotocol/sdk),
+connecting over stdio exactly as Claude Desktop, Codex or Cursor would.
+
+--------------------------------------------------------------------------------
+
+initialize   -> server phone-files 0.3.0
+tools/list   -> 4 tools: list_files, read_file, write_file, file_info
+
+> Save a note.
+
+tools/call   write_file {"path":"notes/plan.txt","data":"Ship the servers.\n"}
+             {"path":"/demo/notes/plan.txt","size":18,"appended":false,"replaced":false,"verified":true}
+
+> Save it again by mistake.
+
+tools/call   write_file {"path":"notes/plan.txt","data":"Overwrite everything.\n"}
+             ERROR: A file already exists at notes/plan.txt (18 bytes). Pass overwrite:true to replace it, or append:true to add to it
+
+> Read it back.
+
+tools/call   read_file {"path":"notes/plan.txt"}
+             {"path":"/demo/notes/plan.txt","size":18,"modified":1798393720535.9565,"encoding":"utf8","integrity":"ok","content":"Ship the servers.\n"}
+
+> Write the same file on purpose.
+
+tools/call   write_file {"path":"notes/plan.txt","data":"Ship the servers.\nThen write the docs.\n","overwrite":true}
+             {"path":"/demo/notes/plan.txt","size":39,"appended":false,"replaced":true,"verified":true}
+
+--------------------------------------------------------------------------------
+
+What this transcript does not show: a logged-in page, a JavaScript-rendered page, or a feed behind a paywall.

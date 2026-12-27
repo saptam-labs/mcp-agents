@@ -1,0 +1,32 @@
+# json-tools — a real session, not a mock-up
+
+Every line below is output from an actual run. Start the server with:
+
+  node json-mcp.mjs
+
+The client is the official MCP TypeScript SDK (@modelcontextprotocol/sdk),
+connecting over stdio exactly as Claude Desktop, Codex or Cursor would.
+
+--------------------------------------------------------------------------------
+
+initialize   -> server json-tools 0.3.0
+tools/list   -> 3 tools: json_query, json_shape, json_validate
+
+> Is this valid JSON, and if not, where does it break?
+
+tools/call   json_validate {"text":"{\"title\": \"Report\", \"tags\": [\"a\", \"b\",]}"}
+             {"valid":false,"error":"Unexpected token ']', ...\"[\"a\", \"b\",]}\" is not valid JSON","position":38}
+
+> One field out of a bigger document.
+
+tools/call   json_query {"text":"{\"items\":[{\"name\":\"first\",\"views\":12},{\"name\":\"second\",\"views\":40}]}","path":"items[1].name"}
+             {"path":"items[1].name","type":"string","chars":8,"truncated":false,"value":"second"}
+
+> What shape is this, without dumping it?
+
+tools/call   json_shape {"text":"{\"channel\":{\"title\":\"x\",\"stats\":{\"views\":1}},\"videos\":[{\"id\":\"a\"}]}","depth":2}
+             {"depth":2,"shape":{"type":"object","keys":{"channel":{"type":"object","keys":{"title":"string","stats":"object(1 keys)"}},"videos":{"type":"array","length":1,"sample":"object(1 keys)"}}}}
+
+--------------------------------------------------------------------------------
+
+What this transcript does not show: a logged-in page, a JavaScript-rendered page, or a feed behind a paywall.

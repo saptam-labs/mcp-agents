@@ -1,0 +1,27 @@
+# youtube-studio — a real session, not a mock-up
+
+Every line below is output from an actual run. Start the server with:
+
+  node youtube-mcp.mjs --state ./.state/yt --token ./.state/yt/token.json
+
+The client is the official MCP TypeScript SDK (@modelcontextprotocol/sdk),
+connecting over stdio exactly as Claude Desktop, Codex or Cursor would.
+
+--------------------------------------------------------------------------------
+
+initialize   -> server youtube-studio 0.2.0
+tools/list   -> 16 tools: auth_setup, auth_begin, auth_check, auth_status, auth_forget, channel_overview, list_videos, get_video, upload_video, upload_continue, upload_status, update_video, set_thumbnail, schedule_publish, delete_video, audit_channel
+
+> Is it connected to a channel yet?
+
+tools/call   auth_status {}
+             {"connected":false,"client_saved":false,"next":"auth_setup","note":"No Google client is saved yet, so nothing can connect."}
+
+> Try to read the channel before connecting.
+
+tools/call   channel_overview {}
+             ERROR: This server is not connected to YouTube yet: run auth_begin, approve the code on https://www.google.com/device, then run auth_check.
+
+--------------------------------------------------------------------------------
+
+What this transcript does not show: a real site or channel. Both need your own credentials, so the calls that need them are the ones left out.

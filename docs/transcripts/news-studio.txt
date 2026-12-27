@@ -1,0 +1,32 @@
+# news-studio — a real session, not a mock-up
+
+Every line below is output from an actual run. Start the server with:
+
+  node news-mcp.mjs --state ./.state/news
+
+The client is the official MCP TypeScript SDK (@modelcontextprotocol/sdk),
+connecting over stdio exactly as Claude Desktop, Codex or Cursor would.
+
+--------------------------------------------------------------------------------
+
+initialize   -> server news-studio 0.3.0
+tools/list   -> 7 tools: news_sources, news_pull, news_brief, news_read, news_draft, news_queue, news_mark
+
+> Add a real feed and pull it.
+
+tools/call   news_sources {"action":"add","url":"https://hnrss.org/frontpage","name":"Hacker News"}
+             {"added":{"url":"https://hnrss.org/frontpage","name":"Hacker News","weight":1,"added":1798393720111},"count":1}
+
+> What is new since the last pull?
+
+tools/call   news_pull {"limit":3}
+             {"sources_ok":1,"sources_failed":[],"new_items":10,"returned":3,"items":[{"id":"i3j040e","title":"JSON Huang: an algorithm for parsing JSON on GPUs","source":"Hacker News","age_minutes":58,"score":0.3641,"link":"http://chunkofcoal.com/posts/gpu-json/","summary":"Article URL: http://chunkofcoal.com/posts/gpu-json/ Comments URL: https://news.ycombinator.com/item?id=51075712 Points: 17 # Comments: 4","status":"new"},{"id":"i7clhrg","title":"Jucheware: The Everyday Software of North Korean IT Workers [video]","source":"Hacker News","age_minutes":92,"score":0.2474,"link":"https://media.ccc.de/v/40c3-3595-jucheware-inside-the-everyday-software-of-north-korean-it-workers","summary":"Article URL: ht …
+
+> What is in the queue right now?
+
+tools/call   news_queue {"limit":3}
+             {"counts":{"new":10,"read":0,"drafted":0,"skipped":0,"published":0},"total":10,"returned":3,"items":[{"id":"i3j040e","title":"JSON Huang: an algorithm for parsing JSON on GPUs","source":"Hacker News","status":"new","age_minutes":58},{"id":"i7clhrg","title":"Jucheware: The Everyday Software of North Korean IT Workers [video]","source":"Hacker News","status":"new","age_minutes":92},{"id":"i1w0jrlu","title":"Model_Citizens: 40th Chaos Communication Congress","source":"Hacker News","status":"new","a …
+
+--------------------------------------------------------------------------------
+
+What this transcript does not show: a logged-in page, a JavaScript-rendered page, or a feed behind a paywall.
