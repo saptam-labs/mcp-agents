@@ -1,5 +1,16 @@
 ANTIGEM PLUGINS - WHAT CHANGED
 
+YouTube Studio
+
+0.1.0
+- First release, hardened before shipping: 72 automated checks against a mock Google.
+- Built on the YouTube Data API with OAuth device-code connection, so nothing depends on the Studio page layout.
+- Uploads are private in code: public and unlisted refused, a smuggled privacy field refused, privacy read back after the upload, and a failed read-back reported as an existing video rather than a failure.
+- Large uploads use a resumable session with a 140 second budget per call; upload_continue resumes where the last call stopped and never resends.
+- Deletion requires the video's exact current title, takes one id per call, refuses lists and bulk flags, and logs what it deleted.
+- Scheduling needs the exact title plus an explicit confirmation word, refuses the past, and states that YouTube will publish it.
+- audit_channel returns one issue and one fix per line, worst videos first, including videos too long to be Shorts.
+
 News Studio
 
 0.2.0
