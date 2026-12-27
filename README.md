@@ -4,6 +4,30 @@ Plugins for [AntiGem](https://antigem.github.io/docs/), the Android IDE that run
 
 Everything follows the SDK as documented for AntiGem 2.0.4-beta.2. The repository is private, so read **Install** before you try to add it from the app.
 
+## The MCP servers
+
+Each capability is a standalone MCP server first: **one file, no npm install, no build step, nothing to configure beyond a state directory**. Any MCP-capable agent can run it, and the file can be copied anywhere.
+
+| Server | File | Needs |
+| --- | --- | --- |
+| **News Studio** | `servers/news-studio/news-mcp.mjs` | Node 18 or newer. Nothing else, and no configuration at all: state defaults to `~/.news-studio`. |
+
+```sh
+node news-mcp.mjs
+```
+
+```json
+{
+  "mcpServers": {
+    "news-studio": { "command": "node", "args": ["/absolute/path/to/news-mcp.mjs"] }
+  }
+}
+```
+
+Each server has its own README next to it with the config block, the tool list and what it writes.
+
+The AntiGem packages below are a second, optional route to the same behaviour on the phone. The logic lives once, in `packages/<name>-core/`; `node build.mjs` writes the single-file server from it, and the plugin adapter is built from the same core so a guard cannot exist in one and not the other. `node build.mjs --check` fails if a committed server file is out of date.
+
 ## The plugins
 
 | Plugin | What it gives the agent | Why it earns a place |
