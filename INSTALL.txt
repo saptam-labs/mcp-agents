@@ -12,7 +12,7 @@ Installed but the agent cannot see the tools? Check all three: plugin switched o
 A tool call that fails: tap Reload on the card, try once. Still failing, tell me what the card says and I will ship a fix.
 
 
-1. NEWS STUDIO (0.1.1)
+1. NEWS STUDIO (0.2.0)
 ZIP news-studio.zip   folder news-studio
 Does: pulls your feeds, keeps what is new, ranks by freshness, reads one item, saves a finished draft as a plain text file. It writes the drafts that plugin 2 reads.
 Check: add a feed with news_sources, then news_pull. Items back with ages means it works.
