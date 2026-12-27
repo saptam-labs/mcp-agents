@@ -40,7 +40,7 @@
       "path": "wp-drafts",
       "id": "wp-drafts",
       "name": "WordPress Drafts",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "description": "Creates a WordPress draft from a News Studio .txt draft through the REST API. Drafts only: no publish path, and every created post is read back to confirm it is still a draft."
     }
   ]
