@@ -1,26 +1,58 @@
-# AntiGem plugins and MCP servers
+# MCP servers for AI agents
 
-Tools that give an AI agent real work to do with a phone or a laptop: read feeds, save drafts, fetch a page as text, query a JSON blob, run a YouTube channel. Every capability is a **standalone MCP server** first, so any MCP-capable agent can run it, and the AntiGem packages at the bottom are an optional second route for the phone.
+Seven small MCP servers that give an AI agent something real to do: read feeds, save drafts, fetch a page as text, query a JSON blob, run a YouTube channel, or work with files without losing one. Each one is a single file. Node 18 or newer is the only requirement: no npm, no build step, no configuration.
 
-Nothing here needs an account, a key, npm, a build step or a configuration file. Node 18 or newer is the only requirement.
+They run on a laptop, a server or a phone, and in any MCP client: Claude Desktop, Codex, Cursor, AntiGem, Antigravity, or anything else that can start a stdio MCP server.
 
-## The MCP servers
+## The servers
 
-One file per capability. Copy the file anywhere, run it with `node`, point your agent at it.
-
-| Server | What it gives an agent | Install |
+| Server | What it does | Install |
 | --- | --- | --- |
-| **News Studio** | A whole news loop: pull feeds, rank what is new by freshness, read one item, save a finished draft as a plain-text file, and keep the queue so a run resumes. | `node servers/news-studio/news-mcp.mjs` |
-| **Webpage Reader** | A URL as clean readable text with its title, decoded in the page's own character set. | `node servers/webpage-reader/webpage-mcp.mjs` |
-| **JSON Tools** | One value out of a large JSON document, its shape, or whether it is valid and where it breaks. | `node servers/json-tools/json-mcp.mjs` |
-| **Feed Reader** | RSS, RDF and Atom as items, plus a check that returns only what is new since last time. | `node servers/feed-reader/feed-mcp.mjs` |
-| **WordPress Drafts** | A plain-text draft file becomes a draft on your WordPress site, read back to confirm it is still a draft. | `node servers/wp-drafts/wp-mcp.mjs` |
-| **YouTube Studio** | A whole channel: overview, search, private uploads with metadata and thumbnail, edits, scheduling, one-at-a-time deletion, and an audit that returns concrete fixes. | `node servers/youtube-studio/youtube-mcp.mjs` |
-| **Phone Files** | Files with a guard: list, read, write and inspect, never replacing an existing file unless told to, and flagging a write that did not finish. | `node servers/phone-files/files-mcp.mjs` |
+| **[News Studio](servers/news-studio/README.md)** | A whole news loop: pull feeds, rank what is fresh, read one item, save a finished draft as a text file, and keep the queue so a run resumes. | `node servers/news-studio/news-mcp.mjs` |
+| **[YouTube Studio](servers/youtube-studio/README.md)** | A YouTube channel: overview, search, private uploads with metadata and thumbnail, edits, scheduling, one-at-a-time deletion, and an audit that returns concrete fixes. | `node servers/youtube-studio/youtube-mcp.mjs` |
+| **[Webpage Reader](servers/webpage-reader/README.md)** | A URL as clean readable text with its title, decoded in the page's own character set. | `node servers/webpage-reader/webpage-mcp.mjs` |
+| **[JSON Tools](servers/json-tools/README.md)** | One value out of a large JSON document, its shape, or whether it is valid and where it breaks. | `node servers/json-tools/json-mcp.mjs` |
+| **[Feed Reader](servers/feed-reader/README.md)** | RSS, RDF and Atom as items, plus a check that returns only what is new since last time. | `node servers/feed-reader/feed-mcp.mjs` |
+| **[WordPress Drafts](servers/wp-drafts/README.md)** | A plain-text draft file becomes a draft on your WordPress site, read back to confirm it is still a draft. | `node servers/wp-drafts/wp-mcp.mjs` |
+| **[Phone Files](servers/phone-files/README.md)** | Files with a guard: never replaces an existing file unless told to, and flags a write that did not finish. | `node servers/phone-files/files-mcp.mjs` |
 
-The only setting any of them takes is where to keep state, and only News Studio has state: it defaults to `~/.news-studio`. Webpage Reader and JSON Tools need no configuration at all.
+Two need a setting to work: WordPress Drafts needs your site and an application password, and YouTube Studio needs a one-time Google authorisation. The other five need nothing at all.
 
-An agent config looks like this, with the path to the file you copied:
+## Try one in a minute
+
+You do not need an agent to see it work. Clone, then start a server:
+
+```sh
+git clone https://github.com/saptam-labs/antigem-plugins
+node antigem-plugins/servers/news-studio/news-mcp.mjs
+```
+
+It prints nothing and waits: it is a server, and it is listening on stdin. Press Ctrl+C to stop it. To see it answer, send it a request:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node antigem-plugins/servers/news-studio/news-mcp.mjs
+```
+
+Every tool comes back with its schema. That is what an agent sees, too.
+
+![A real News Studio session](docs/images/news-studio-session.png)
+
+*A real session, not a mock-up: the official MCP TypeScript SDK client, a real feed, and the actual replies. Every server has one in [docs/transcripts](docs/transcripts).*
+
+## Install it in your agent
+
+Each guide is written for someone who has never edited a JSON file: where the file lives, what to paste, and how to check it worked.
+
+| Agent | Guide |
+| --- | --- |
+| Claude Desktop | [docs/install-claude-desktop.md](docs/install-claude-desktop.md) |
+| Codex | [docs/install-codex.md](docs/install-codex.md) |
+| Cursor | [docs/install-cursor.md](docs/install-cursor.md) |
+| AntiGem (Android) | [docs/install-antigem.md](docs/install-antigem.md) |
+| Antigravity | [docs/install-antigravity.md](docs/install-antigravity.md) |
+| Any other MCP client | [docs/install-any-mcp-client.md](docs/install-any-mcp-client.md) |
+
+The short version, for a client that takes JSON:
 
 ```json
 {
@@ -30,37 +62,56 @@ An agent config looks like this, with the path to the file you copied:
 }
 ```
 
+## What each one gives an agent
+
 ### [News Studio](servers/news-studio/README.md)
 
-Seven tools around one workflow: sources, pull, brief, read, draft, queue, mark. Scoring is `weight / (1 + age_hours)^1.5`, so a fresh item beats a stale one by a wide margin, and items older than 36 hours never enter the queue. Drafts are plain text with a labelled header, written inside its state directory. It publishes nothing and holds no credentials. [Install, tools and limits](servers/news-studio/README.md)
-
-### [Webpage Reader](servers/webpage-reader/README.md)
-
-One tool, `fetch_page_text`: a URL in, the readable text, title, status and charset out. Scripts and styles are dropped, a PDF or an image is refused with a sentence rather than returned as garbage, and a page that builds itself in the browser comes back with a warning instead of an empty string. No state, no configuration. [Install, tools and limits](servers/webpage-reader/README.md)
-
-### [Phone Files](servers/phone-files/README.md)
-
-Four tools: `list_files`, `read_file`, `write_file`, `file_info`. The value is the two rules: a write never replaces an existing file unless it is told to, and every write records its intent and its completion, so a read can tell a finished file from one whose write was interrupted (`ok`, `incomplete`, `mismatch`, `unrecorded`). Every path must sit inside the `--root` folders, and `..` is refused. On a phone this is what gives an agent hands on the terminal home and `/sdcard`; on a laptop it is the same tools over your own folders. [Install, rules and limits](servers/phone-files/README.md)
+Seven tools around one workflow: sources, pull, brief, read, draft, queue, mark. Scoring is `weight / (1 + age_hours)^1.5`, so a fresh item beats a stale one by a wide margin, and items older than 36 hours never enter the queue. Drafts are plain text with a labelled header, written inside its state directory. It publishes nothing and holds no credentials. [Install, tools and limits](servers/news-studio/README.md) · [a real session](docs/transcripts/news-studio.txt)
 
 ### [YouTube Studio](servers/youtube-studio/README.md)
 
-Sixteen tools around one channel, on the documented YouTube Data API rather than the Studio page. Uploads are private in code and read back to confirm it, deletion needs the video's exact current title and one id per call, and scheduling a publish time is the only thing that can lead to a video going public, behind two confirmations. Big files resume rather than restart. This is the one server that needs a Google Cloud project of your own, and only for this capability: the other five need no account at all. [Install, Google setup and limits](servers/youtube-studio/README.md)
+Sixteen tools around one channel, on the documented YouTube Data API rather than the Studio page. Uploads are private in code and read back to confirm it, deletion needs the video's exact current title and one id per call, and scheduling a publish time is the only thing that can lead to a video going public, behind two confirmations. Big files resume rather than restart. This is the one server that needs a Google Cloud project of your own, and only for this capability. [Install, Google setup and limits](servers/youtube-studio/README.md) · [a real session](docs/transcripts/youtube-studio.txt)
 
-### [WordPress Drafts](servers/wp-drafts/README.md)
+### [Webpage Reader](servers/webpage-reader/README.md)
 
-Five tools: `wp_setup`, `wp_status`, `wp_create_draft`, `wp_list_drafts`, `wp_forget`. The only status it ever sends is `draft`, it reads every created post back before reporting success, and an unanswered create is reported as unknown with the draft list link rather than inviting a second post. It is the one server here that needs a setting to work: your site and an application password, stored as a file path so the password itself stays in your file. [Install, setup and limits](servers/wp-drafts/README.md)
-
-### [Feed Reader](servers/feed-reader/README.md)
-
-Three tools: `fetch_feed`, `check_feed`, `list_feeds`. `check_feed` remembers what it has already reported, so a repeated run says what is genuinely new instead of the same twenty items. RSS 2.0, RSS 1.0 (RDF) and Atom all parse, relative links resolve against the feed, duplicates inside one feed are dropped, and a feed that hangs stops at 15 seconds. Read-only, no credentials. [Install, tools and limits](servers/feed-reader/README.md)
+One tool, `fetch_page_text`: a URL in, the readable text, title, status and charset out. Scripts and styles are dropped, a PDF or an image is refused with a sentence rather than returned as garbage, and a page that builds itself in the browser comes back with a warning instead of an empty string. No state, no configuration. [Install, tools and limits](servers/webpage-reader/README.md) · [a real session](docs/transcripts/webpage-reader.txt)
 
 ### [JSON Tools](servers/json-tools/README.md)
 
-Three tools: `json_query`, `json_shape`, `json_validate`. Built for context economy, so an agent reads one field or the shape of a 200 KB response instead of pouring it into the conversation. `__proto__` and `constructor` cannot be used to reach the prototype, and a parse error reports where the document breaks even when the engine does not. No files, no network, no storage. [Install, tools and limits](servers/json-tools/README.md)
+Three tools: `json_query`, `json_shape`, `json_validate`. Built for context economy, so an agent reads one field or the shape of a 200 KB response instead of pouring it into the conversation. `__proto__` and `constructor` cannot be used to reach the prototype, and a parse error reports where the document breaks even when the engine does not. No files, no network, no storage. [Install, tools and limits](servers/json-tools/README.md) · [a real session](docs/transcripts/json-tools.txt)
 
-### How this repository is laid out
+### [Feed Reader](servers/feed-reader/README.md)
 
-The logic lives once, in `packages/<name>-core/`. `node build.mjs` writes each single-file server from its core, and `node build.mjs --check` fails if a committed server file is out of date, so a server and its core cannot drift apart. The AntiGem packages are built from the same cores, so a safety rule cannot exist in one route and not the other.
+Three tools: `fetch_feed`, `check_feed`, `list_feeds`. `check_feed` remembers what it has already reported, so a repeated run says what is genuinely new instead of the same twenty items. RSS 2.0, RSS 1.0 (RDF) and Atom all parse, relative links resolve against the feed, duplicates inside one feed are dropped, and a feed that hangs stops at 15 seconds. Read-only, no credentials. [Install, tools and limits](servers/feed-reader/README.md) · [a real session](docs/transcripts/feed-reader.txt)
+
+### [WordPress Drafts](servers/wp-drafts/README.md)
+
+Five tools: `wp_setup`, `wp_status`, `wp_create_draft`, `wp_list_drafts`, `wp_forget`. The only status it ever sends is `draft`, it reads every created post back before reporting success, and an unanswered create is reported as unknown with the draft list link rather than inviting a second post. It is the one server that needs a setting to work: your site and an application password, stored as a file path so the password itself stays in your file. [Install, setup and limits](servers/wp-drafts/README.md) · [a real session](docs/transcripts/wp-drafts.txt)
+
+### [Phone Files](servers/phone-files/README.md)
+
+Four tools: `list_files`, `read_file`, `write_file`, `file_info`. The value is the two rules: a write never replaces an existing file unless it is told to, and every write records its intent and its completion, so a read can tell a finished file from one whose write was interrupted (`ok`, `incomplete`, `mismatch`, `unrecorded`). Every path must sit inside the `--root` folders, and `..` is refused. On a phone this is what gives an agent hands on the terminal home and `/sdcard`; on a laptop it is the same tools over your own folders. [Install, rules and limits](servers/phone-files/README.md) · [a real session](docs/transcripts/phone-files.txt)
+
+## How the repository is built
+
+The logic lives once per capability in `packages/<name>-core/`, with no host APIs in it. `node build.mjs` writes each single-file server from its core, and `node build.mjs --check` fails if a committed server file is out of date, so a server and its core cannot drift apart. The AntiGem packages below are built from the same cores, so a safety rule cannot exist in one route and not the other.
+
+## What is verified
+
+Every server is run as a real child process over stdio by its own test suite, and by a protocol-compliance suite that checks the handshake, `server/discover`, version negotiation, tool schemas, result shapes and error codes against the current specification.
+
+| Server | Checks |
+| --- | --- |
+| News Studio | 33 |
+| Webpage Reader | 27 (shared with JSON Tools) |
+| JSON Tools | 27 (shared with Webpage Reader) |
+| Feed Reader | 22 |
+| WordPress Drafts | 34 |
+| YouTube Studio | 35 |
+| Phone Files | 24 |
+| All seven | 21 protocol-compliance checks each, 147 in total |
+
+Client verification, stated plainly: the official MCP TypeScript SDK client connects to all seven, lists their tools and runs real calls, and a raw JSON-RPC client runs the protocol checks. Claude Desktop, Codex, Cursor and Antigravity have not been clicked through on a real machine; the install guides say so where it matters. Every transcript in `docs/transcripts` is output from a real run.
 
 ## The AntiGem plugins
 
@@ -174,7 +225,7 @@ The app reads plugin **repositories** only from public GitHub repositories. If t
 
 Repeat for each plugin: one MCP server entry per plugin.
 
-## What is verified, and what is not
+## What the AntiGem plugins are verified against
 
 Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` file calls, `runtime.onMessage`), and the results are:
 
@@ -226,27 +277,25 @@ If any of those differs, the fix is in the worker and ships as a new version.
 ## Layout
 
 ```
-antigem-plugins.json          index: name, plugins[{path,id,name,version,description}]
-wp-drafts/
-  manifest.json               5 tools, permissions: storage + antigemFiles, drafts only
-  worker.js
-  skills/wp-drafts.md
-news-studio/
-  manifest.json               7 tools, permissions: storage + antigemFiles
-  worker.js
-  skills/news-studio.md       the loop and the house rules
-phone-files/
-  manifest.json               id, name, version, permissions: antigemFiles, mcp_tools
-  worker.js
-  skills/phone-files.md
-feed-reader/                  same shape, permissions: storage
-webpage-reader/               same shape, no permissions
-json-tools/                   same shape, no permissions
-youtube-studio/
-  manifest.json               16 tools, permissions: storage + antigemFiles
-  worker.js
-  skills/youtube-studio.md    how to use the tools, and the writing rules
-  skills/setup.md             the one-time Google connection, click by click
+servers/                      the MCP servers, one file each
+  news-studio/news-mcp.mjs
+  youtube-studio/youtube-mcp.mjs
+  webpage-reader/webpage-mcp.mjs
+  json-tools/json-mcp.mjs
+  feed-reader/feed-mcp.mjs
+  wp-drafts/wp-mcp.mjs
+  phone-files/files-mcp.mjs
+  _shared/                    the stdio transport and the Node host pieces, injected at build
+packages/                     the logic, one core per capability, no host APIs
+  news-core/ webpage-core/ json-core/ feed-core/ wp-core/ youtube-core/ files-core/
+docs/
+  install-*.md                one install guide per agent
+  transcripts/                real sessions, one per server
+  images/                     those sessions as pictures
+news-studio/ wp-drafts/ phone-files/   the AntiGem plugin packages
+feed-reader/ webpage-reader/ json-tools/ youtube-studio/
+antigem-plugins.json          the plugin index the app reads
+build.mjs                     writes each single-file server from its core
 ```
 
 ## Add another plugin
