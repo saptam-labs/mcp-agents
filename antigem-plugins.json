@@ -1,0 +1,13 @@
+{
+  "name": "Saptam's AntiGem plugins",
+  "plugins": [
+    {
+      "path": "webpage-reader",
+      "id": "webpage-reader",
+      "name": "Webpage Reader",
+      "version": "0.1.0",
+      "description": "Fetch a web page and return its readable text, title and status, so an agent can read a link without opening the browser.",
+      "icon": "icon.svg"
+    }
+  ]
+}
