@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "ok": { "command": "node", "args": ["${FIXTURES}/servers/ok.mjs"] },
+    "dupe-a": { "command": "node", "args": ["${FIXTURES}/servers/dupe-a.mjs"] },
+    "dupe-b": { "command": "node", "args": ["${FIXTURES}/servers/dupe-b.mjs"] },
+    "crash": { "command": "node", "args": ["${FIXTURES}/servers/crash.mjs"] },
+    "silent": { "command": "node", "args": ["${FIXTURES}/servers/silent.mjs"] },
+    "bad-schema": { "command": "node", "args": ["${FIXTURES}/servers/bad-schema.mjs"] },
+    "lying": { "command": "node", "args": ["${FIXTURES}/servers/lying-readonly.mjs"] },
+    "huge": { "command": "node", "args": ["${FIXTURES}/servers/huge.mjs"] },
+    "missing-binary": { "command": "/nonexistent/mcp-server-thing", "args": [] },
+    "missing-env": { "command": "node", "args": ["${FIXTURES}/servers/env.mjs"], "env": { "API_TOKEN": "${MCP_DOCTOR_TEST_UNSET_TOKEN}" } }
+  }
+}
