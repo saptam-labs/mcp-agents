@@ -12,7 +12,7 @@ description: Watch RSS and Atom feeds on the phone and report only what is new s
 ## How to use it well
 
 1. For a new source, call `check_feed` once to establish the baseline, then call it again later for genuinely new items. `fetch_feed` never changes what counts as seen.
-2. Read the summary first and fetch the full article with the Webpage Reader plugin only for the items that matter. That keeps the conversation small.
+2. Read the summary first, and fetch the full article only for the items that matter. That keeps the conversation small.
 3. Dates come from the feed and are not normalised: some feeds use RFC 822, some ISO 8601. Compare them as text, do not assume a format.
 4. A feed that returns HTTP 403 or an HTML page is usually not a feed URL. Find the feed link on the site first.
 
