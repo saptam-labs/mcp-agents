@@ -6,12 +6,14 @@ One file, `mcp2cli.mjs`. Copy it anywhere and run it.
 
 ## Why this exists
 
-An MCP server is only useful to an agent that speaks MCP and carries its tool definitions in context on every request. Two things are moving against that:
+An MCP server is only useful to an agent that speaks MCP and carries its tool definitions in context on every request. Whether that is the right shape is a live argument, and not a settled one:
 
-- The argument that most integrations do not need MCP at all, which is what "You said no MCP" makes at 687 points and 363 comments ([Hacker News, September 2026](https://news.ycombinator.com/item?id=49906637)).
-- The argument that skills may matter more than MCP, at 738 points ([Hacker News, October 2025](https://news.ycombinator.com/item?id=45619537)).
+- "You said no MCP" (687 points, 363 comments, [Hacker News, September 2026](https://news.ycombinator.com/item?id=49906637)) is a team explaining why they moved away from MCP. Its most visible replies push back: MCP earns its place because it is widely supported, because the server holds the integration and the model does not, and because a team needs observability and a deployment story that a pile of scripts does not give it.
+- "Claude Skills are awesome, maybe a bigger deal than MCP" (738 points, [Hacker News, October 2025](https://news.ycombinator.com/item?id=45619537)) argues that skills may end up mattering more.
 
-The closest existing tool is [mcpskills-cli](https://github.com/dhanababum/mcpskills-cli) (63 stars, MIT). It connects over Streamable HTTP and writes a skill with schema docs and a call script in the language you choose. We could not find one that takes a stdio server - the kind you already have in a client config - and writes a standalone command line tool with one subcommand per tool, plus the skill, from the same tool list.
+This tool settles none of that. It takes one narrow line of the argument: if you already have a server, and your agent does not speak MCP, or you would rather work in a terminal, you can get a command line tool and a skill from the same tool list, without carrying the definitions in context. Nothing about the server changes, and nothing is lost by having both.
+
+The closest existing tool is [mcpskills-cli](https://github.com/dhanababum/mcpskills-cli) (63 stars, MIT). It connects over Streamable HTTP and writes a skill with schema docs and a call script in the language you choose. We could not find one that takes a stdio server - the kind already sitting in a client config - and writes a standalone command line tool with one subcommand per tool, plus the skill, from the same tool list.
 
 So this does both, from the same source, so they cannot drift from the server:
 
