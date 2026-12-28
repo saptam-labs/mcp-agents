@@ -8,9 +8,7 @@ The repository's product is the MCP servers in `servers/`. This page covers the 
 | --- | --- | --- |
 | **News Studio** (0.2.0) | `news_sources`, `news_pull`, `news_brief`, `news_read`, `news_draft`, `news_queue`, `news_mark` | The first studio, not a single tool: it owns the whole news loop from feed to finished draft file. Freshness-ranked, resumable, and it needs no publishing rights. |
 | **WordPress Drafts** (0.2.0) | `wp_setup`, `wp_status`, `wp_create_draft`, `wp_list_drafts`, `wp_forget` | The last step before a person: a News Studio draft becomes a WordPress draft through the REST API. Drafts only, by design and by code. |
-| **Phone Files** (0.2.0) | `list_files`, `read_file`, `write_file`, `file_info` over the terminal home, `~/` and `/sdcard` | The server's hands on disk. Notes, plans, logs and generated output survive a chat ending or the app restarting. Without it, every result lives only in the conversation. |
 | **Feed Reader** (0.2.0) | `fetch_feed`, `check_feed`, `list_feeds` for RSS and Atom | Watching sources without re-reading them. `check_feed` remembers what it has already reported, so a repeat call says what is genuinely new, which is what a news workflow needs. |
-| **Webpage Reader** (0.2.0) | `fetch_page_text` for any http(s) URL | Turns a link into clean text with the title and status. Cheaper than opening the browser and far cheaper than pasting a page into the chat. |
 | **JSON Tools** (0.2.0) | `json_query`, `json_shape`, `json_validate` | Context economy. Ask for one field or the shape of a 200 KB response instead of pouring it into the conversation. |
 | **YouTube Studio** (0.1.0) | 16 tools: connect, `channel_overview`, `list_videos`, `get_video`, `upload_video`, `upload_continue`, `upload_status`, `update_video`, `set_thumbnail`, `schedule_publish`, `delete_video`, `audit_channel` | The channel itself, on the documented API instead of the Studio page. Uploads are private in code, deletion needs the video's exact title, and the audit returns one fix per line. |
 
@@ -97,7 +95,7 @@ The app reads plugin **repositories** only from public GitHub repositories. If t
 
 1. Get the ZIP for the plugin you want: each plugin folder zips separately, with `manifest.json` at the top of the ZIP.
 2. In AntiGem: **☰ → Settings → Custom AntiGem Plugins → Install ZIP**.
-3. Pick the ZIP, choose a folder name (use the plugin's id: `phone-files`, `feed-reader`, `webpage-reader`, `json-tools`).
+3. Pick the ZIP, choose a folder name (use the plugin's id: `feed-reader`, `json-tools`, `news-studio`, `wp-drafts`, `youtube-studio`).
 4. The plugin starts immediately. No app restart.
 
 **Route B, as a repository (after the repository is public):**
@@ -118,9 +116,7 @@ Repeat for each plugin: one MCP server entry per plugin.
 
 Each worker was run in Node with a stubbed `chrome` (storage, `chrome.antigem` file calls, `runtime.onMessage`), and the results are:
 
-- **Phone Files 0.2.0**: 30 checks. Write, append, read, list and stat; an existing file is not replaced without `overwrite:true`; `..` in a path is refused; a directory passed to `read_file` is caught; 600 KB is refused for text and 200 KB for base64; unicode file names and content round-trip; a write interrupted halfway leaves a file that the next read flags as `incomplete` rather than presenting it as whole; a file truncated by something else is flagged as `mismatch`; two concurrent writes leave one whole file; a record left at `writing` after a crash is flagged.
 - **Feed Reader 0.2.0**: 21 checks. RSS 2.0, RSS 1.0 (RDF) and Atom all parse; entities and CDATA are decoded; relative links resolve against the feed; duplicate items inside a feed are dropped; a 500-item feed respects the limit; malformed XML, an HTML page, HTTP 500 and a bad URL each produce a sentence; the first `check_feed` reports everything and the second reports 0 new; two checks at once do not both claim the same items; a hanging feed times out with a sentence.
-- **Webpage Reader 0.2.0**: 17 checks. A normal page keeps its title and text and drops scripts; a windows-1252 page decodes correctly from the header and from a `<meta>` tag; JSON comes back as text; a PDF is refused with a sentence; 404 and 500 are sentences; a shell page that renders in the browser returns a warning instead of pretending; a 350 KB page truncates at the cap; redirects report the final URL; a hanging page times out with a sentence.
 - **JSON Tools 0.2.0**: 26 checks. Nested, array, quoted, unicode and empty keys; `__proto__` and `constructor` cannot be used to reach the prototype, while a real `__proto__` key in the data is still readable; shape depth and array sampling; valid and invalid JSON with a position; a 500-level nested document does not crash; a 6 MB document is refused with a sentence.
 - **News Studio 0.2.0**: 43 automated checks, all passing, against live sources and a local fixture server. Covered: empty state, live Hacker News and BBC feeds, a source that hangs past the timeout while others still return, an HTML page posing as a feed, a 404 feed, a 500-item feed, a feed with no dates, a 200 KB article truncated at the cap, a 404 article, unicode and quoted headlines, a draft-name collision, two drafts at once, two pulls at once, the item-store ceiling, and every error message checked for being a sentence rather than a stack trace.
 - **WordPress Drafts 0.2.0**: 35 checks across four mock server behaviours (normal, tag creation refused, create never answered, read-back never answered). Covered: setup and status, create and read-back, duplicate refusal, two creates at once, missing and oversized draft files, a file that is not a draft, tag reuse and creation, a tag that cannot be created, listing, forget, and every error message checked for being a sentence.
@@ -134,7 +130,7 @@ These are documented behaviours that the worker relies on and that a Node stub c
 
 - that AntiGem's manifest parser accepts this package as written (the contract here is my reading of the SDK pages, checked field by field by a validator, not the app's own loader);
 - that `chrome.antigem.writeFile` creates the `~/news-drafts` directory when it is missing;
-- that `chrome.storage.local` keeps news-studio's queue and phone-files' write records across a reload, and how it behaves at its quota (the two plugins use separate keys and do not collide);
+- that `chrome.storage.local` keeps news-studio's queue across a reload, and how it behaves at its quota;
 - that `chrome.antigem.writeFile` leaves a half-written file on disk when it is interrupted instead of removing it. The integrity record exists for exactly that case; if the app cleans up after itself, the warning simply never appears;
 - that the MCP bridge delivers `{type:"mcp_tool_call", tool, args}` and returns the reply exactly as documented, inside the 180 second deadline;
 - that the fetch available to a worker resolves the way Node's does for these feeds and pages (it is the Node host's fetch, without browser cookies).
@@ -159,7 +155,6 @@ If any of those differs, the fix is in the worker and ships as a new version.
 
 **"This repository lists no plugins."** The repository has no `antigem-plugins.json` and no top-level folder with a `manifest.json`, or the branch in the address is wrong.
 
-**Phone Files says a path is outside the allowed roots.** Paths must be inside the terminal home, `~/` or `/sdcard`. The app enforces that; the plugin cannot widen it.
 
 **A tool call fails or does nothing.** Tap **Reload** on the plugin card and try again. For a page that needs a login, the fetch will not have it: open the page in AntiGem's browser instead.
 
