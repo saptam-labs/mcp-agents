@@ -1,5 +1,0 @@
-{
-  "mcpServers": {
-    "notes": { "command": "node", "args": ["${FIXTURES}/servers/ok.mjs"] }
-  }
-}
