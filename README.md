@@ -125,7 +125,7 @@ What is defensible about the servers that remain: each is one file with no depen
 
 The same capabilities also ship as AntiGem plugin packages, for that app's own extension system. AntiGem is one client among the others above, not the target: the servers are the product, and the packages are a second way to reach the same code.
 
-- `news-studio/`, `wp-drafts/`, `phone-files/`, `feed-reader/`, `webpage-reader/`, `json-tools/`, `youtube-studio/` hold the packages, one folder each
+- `news-studio/`, `wp-drafts/`, `feed-reader/`, `json-tools/`, `youtube-studio/` hold the packages, one folder each
 - `antigem-plugins.json` is the index the app reads
 - `INSTALL.txt` is the phone install, step by step
 - [docs/antigem-plugins.md](docs/antigem-plugins.md) has the detail: what a plugin is in that model, how to connect one, what is verified, and the limits the app enforces
@@ -148,8 +148,8 @@ docs/
   antigem-plugins.md          the plugin packages, in detail
   transcripts/                real sessions, one per server
   images/                     those sessions as pictures
-news-studio/ wp-drafts/ phone-files/   the AntiGem plugin packages
-feed-reader/ webpage-reader/ json-tools/ youtube-studio/
+news-studio/ wp-drafts/ feed-reader/   the AntiGem plugin packages
+json-tools/ youtube-studio/
 antigem-plugins.json          the plugin index the app reads
 build.mjs                     writes each single-file server from its core
 ```
