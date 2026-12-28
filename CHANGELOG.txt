@@ -50,16 +50,6 @@ WordPress Drafts
 0.1.0
 - First version: drafts only, no publish path.
 
-Phone Files
-
-0.2.0
-- Hardened: 30 checks.
-- write_file no longer replaces an existing file unless overwrite:true. An accidental overwrite is the one thing this plugin cannot undo.
-- Every write records its intent before it starts and its completion after, so a read can tell a finished file from a truncated one: integrity is ok, incomplete, mismatch or unrecorded, with a warning when it is not ok.
-- Paths containing ".." are refused.
-- Writes are serialised, so two at once cannot interleave.
-- Separate, lower cap for base64 reads; unicode names and content round-trip.
-- Every error message is a sentence.
 
 0.1.0
 - First version.
@@ -77,15 +67,6 @@ Feed Reader
 0.1.0
 - First version.
 
-Webpage Reader
-
-0.2.0
-- Hardened: 17 checks.
-- The page is decoded with its own character set (header or meta tag), so windows-1252 pages no longer come back as mojibake.
-- PDFs, images, audio and video are refused with a sentence instead of returned as garbage.
-- Non-2xx responses are errors with the status, not a page of error HTML passed off as text.
-- A page that returns almost no text carries a warning that it probably renders in the browser.
-- 25 second timeout.
 
 0.1.0
 - First version.
