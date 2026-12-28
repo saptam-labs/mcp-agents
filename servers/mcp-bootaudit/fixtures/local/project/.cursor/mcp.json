@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "dupe-a": { "command": "node", "args": ["${FIXTURES}/servers/dupe-a.mjs"] },
+    "dupe-b": { "command": "node", "args": ["${FIXTURES}/servers/dupe-b.mjs"] }
+  }
+}
