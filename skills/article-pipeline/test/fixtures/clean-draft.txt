@@ -1,0 +1,35 @@
+NEWS STUDIO DRAFT
+
+Headline: Testco prices its new laptop to be noticed
+Source: Testco newsroom
+Feed: https://feeds.example.com/testco
+Item: https://example.com/testco-laptop
+Published: Mon, 28 Dec 2026 06:00:00 GMT
+Drafted: 2026-12-28T14:30:00.000Z
+Tags: laptops, hardware
+Image: none chosen yet
+Words: 523
+Notes: test fixture
+------------------------------------------------------------
+
+Testco said on Monday that its new laptop would ship in March, a detail that matters less than the price it put on the page.
+
+The company announced the machine at an event in Bengaluru at 2:15 AM IST (4:45 PM ET), and the announcement was short on specifications and long on positioning. Testco is not the first to build a laptop with a long battery claim, and it will not be the last. What it did do is put a number on the price that undercuts the three machines it named on stage.
+
+The laptop uses a processor from a supplier Testco did not name, a screen the company described as bright without giving a figure, and a battery it says lasts a working day. Those claims are the company's own and have not been tested outside its event. Independent reviews usually land within a month of shipping, and that is when the battery figure gets checked.
+
+Storage starts at a size that is fine for documents and small for video, and the memory is soldered, which means the machine cannot be upgraded later. That is now normal across the category and still worth saying out loud, because the price only looks low if you never need more.
+
+The ports are the part buyers asked about most in the weeks before the event, and Testco kept them. Two of the fast ones, one older one, a card reader and a headphone jack. The company did not mention a charger in the box, and did not answer when asked twice.
+
+On software, Testco promised updates for a fixed number of years rather than an open-ended promise, which is easier to hold a company to. It also said the machine would run the same operating system version as its previous laptop, so nobody buying one for an office has to learn a new set of menus.
+
+The event itself was small and the questions were short. A reporter asked whether the price included tax, and the answer was that it depends on the market. That is the kind of answer that usually means the local price will be higher than the headline figure, and buyers in India have seen it before.
+
+Testco's previous laptop shipped late and was discounted within two months, which is the context the new price should be read in. The company says production has moved to a different plant and that the delay will not repeat. There is no way to check that until March.
+
+Distribution will start in a handful of markets and widen later, according to the company, without a list of which markets or when. Retailers in two of those markets have already put up placeholder pages with no price, which is normal before a launch and tells you nothing about stock.
+
+The bottom line
+
+Testco has priced the new laptop to be noticed, kept the ports people asked for, and left the two questions that matter, real battery life and the local price after tax, unanswered until review units go out. Buyers who need a machine now should wait for those numbers rather than the announcement.

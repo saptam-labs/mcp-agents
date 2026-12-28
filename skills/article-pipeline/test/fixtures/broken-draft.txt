@@ -1,0 +1,19 @@
+NEWS STUDIO DRAFT
+
+Headline: Testco announces laptop
+Source: Testco newsroom
+Feed: https://feeds.example.com/testco
+Item: https://example.com/testco-laptop
+Published: Mon, 28 Dec 2026 06:00:00 GMT
+Drafted: 2026-12-28T14:30:00.000Z
+Tags: laptops, hardware
+Image: none chosen yet
+Words: 29
+Notes: test fixture
+------------------------------------------------------------
+
+Testco announces laptop
+
+Testco announced a laptop today. Read more at https://example.com/testco and follow #TestcoLaunch for updates.
+
+The machine is fast. The screen is bright. The battery is good.
