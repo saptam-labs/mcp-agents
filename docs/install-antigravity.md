@@ -1,76 +1,126 @@
-# Install a server in Antigravity
+# Install the servers and the skills in Antigravity
 
-Antigravity keeps its MCP servers in `~/.gemini/config/mcp_config.json`, and also has an **Add Server** dialog that writes the same file.
+Antigravity is the client this repository documents first: it is the one he uses, so it is the one where every step below has been written out in full. Nothing in the repository depends on it. The same servers and the same skills work in Claude Code, Codex, Cursor, the AntiGem app, or anything else that can start a stdio server and read a skills folder.
+
+Two things get installed: the **skills** (plain folders of instructions) and the **servers** (one file each, started by Antigravity). You can install either on its own, but the article skill needs news-studio and wp-drafts.
 
 ## 1. Check you have Node
-
-Open a terminal and run:
 
 ```sh
 node --version
 ```
 
-You need **v18 or newer**. If the command is missing or older, install Node from [nodejs.org](https://nodejs.org) (the LTS button), then close and reopen the terminal.
+You need 18 or newer. If the command is not found, install Node from nodejs.org and open a new terminal.
 
-You do not need npm, and there is nothing to install with it. The servers are single files with no dependencies.
+## 2. Get the files
 
-## 2. Get the file you want
+Clone the repository, or download it as a ZIP and unpack it:
 
-Every server is one file. Download it, or copy it out of a clone, and put it somewhere you will remember:
-
-```
-servers/news-studio/news-mcp.mjs
+```sh
+git clone https://github.com/saptam-labs/mcp-agents
 ```
 
-Write down the full path to it. On macOS or Linux that looks like `/Users/you/mcp/news-mcp.mjs`; on Windows like `C:\\mcp\\news-mcp.mjs`.
+Everything below assumes the folder is at `~/mcp-agents`. Use the real path on your machine; the one thing that breaks most installs is a relative path.
 
-All six:
+## 3. Install the skills
 
-| Server | File |
-| --- | --- |
-| News Studio | `servers/news-studio/news-mcp.mjs` |
-| JSON Tools | `servers/json-tools/json-mcp.mjs` |
-| Feed Reader | `servers/feed-reader/feed-mcp.mjs` |
-| WordPress Drafts | `servers/wp-drafts/wp-mcp.mjs` |
-| YouTube Studio | `servers/youtube-studio/youtube-mcp.mjs` |
-| mcp-bootaudit | `servers/mcp-bootaudit/mcp-bootaudit.mjs` |
+Antigravity reads a skill from a folder containing `SKILL.md`. Two places work:
 
-## 3. Open the config file
+| Scope | Where | What it means |
+| --- | --- | --- |
+| Every workspace on this machine | `~/.gemini/config/skills/<skill-name>/` | The skill is available in the Antigravity App, IDE and CLI |
+| One project only | `<workspace>/.agents/skills/<skill-name>/` | The skill travels with that folder, and can be committed |
 
-`~/.gemini/config/mcp_config.json` (`%USERPROFILE%\\.gemini\\config\\mcp_config.json` on Windows). Or use **Settings → MCP Servers → Add Server**.
+```sh
+mkdir -p ~/.gemini/config/skills
+cp -r ~/mcp-agents/skills/article-pipeline ~/.gemini/config/skills/
+cp -r ~/mcp-agents/skills/exam-material ~/.gemini/config/skills/
+cp -r ~/mcp-agents/skills/research ~/.gemini/config/skills/
+```
 
-## 4. Paste this
+Check the shape, because Antigravity reads `skills/` one level deep:
+
+```
+~/.gemini/config/skills/
+  article-pipeline/
+    SKILL.md
+    references/writing-rules.md
+    references/pipeline.md
+    test/check-article.mjs
+```
+
+Open Antigravity. Each skill's name and description is read on every turn, and the full `SKILL.md` is loaded when a task matches or when you type the command:
+
+```
+/article-pipeline
+/exam-material
+/research
+```
+
+If the slash command does not appear, the folder is one level too deep or the `SKILL.md` is missing its front matter. That is the first thing to check.
+
+## 4. Connect the servers
+
+Antigravity keeps its MCP servers in `~/.gemini/config/mcp_config.json`. There are three ways in, and the first is the easiest.
+
+**From the app**: Plugins → Installed → MCP Servers → **Add MCP Server (+)** → **+ Custom**, then give it the command and arguments below.
+
+**From a terminal**, with the Antigravity CLI:
+
+```sh
+agy mcp add news-studio node /Users/you/mcp-agents/servers/news-studio/news-mcp.mjs
+agy mcp add wp-drafts  node /Users/you/mcp-agents/servers/wp-drafts/wp-mcp.mjs
+agy mcp add feed-reader node /Users/you/mcp-agents/servers/feed-reader/feed-mcp.mjs
+agy mcp add json-tools  node /Users/you/mcp-agents/servers/json-tools/json-mcp.mjs
+agy mcp add mcp-bootaudit node /Users/you/mcp-agents/servers/mcp-bootaudit/mcp-bootaudit.mjs
+agy mcp list
+```
+
+**By editing the file**: open `~/.gemini/config/mcp_config.json` and add an entry per server, with the absolute path to the file:
 
 ```json
 {
   "mcpServers": {
     "news-studio": {
       "command": "node",
-      "args": ["/absolute/path/to/news-mcp.mjs"]
+      "args": ["/Users/you/mcp-agents/servers/news-studio/news-mcp.mjs"]
     }
   }
 }
 ```
 
-In the Add Server dialog the same three values are called Server Name, Command and Arguments.
+A workspace can have its own `.agents/mcp_config.json`, which applies only inside that folder. If a project config does not load, check that the workspace is trusted: repository-level MCP configs stay blocked in Restricted Mode.
 
-## 5. Save and test
+## 5. Check it worked
 
-Save, then open a new chat and ask for the tools. If the server shows as failed, open a terminal and run the command by hand: `node /path/to/news-mcp.mjs`. It will sit there waiting for input, which is correct; press Ctrl+C to stop it. If it prints an error instead, that error is the problem.
+In the prompt panel, type `/mcp`. You should see each server with a status: a tick means connected, `initializing...` means it is starting, a cross means it failed. Then ask for a tool by name:
 
-## Check it worked
+```
+Use news_sources to list the feeds, then news_pull.
+```
 
-Start a new chat in Antigravity and ask:
+You should see the tool call and its result. If a server shows a cross, the path is wrong, or `node` is not on the PATH Antigravity uses; put the full path to node in `command` instead of `node`.
 
-> Which tools do you have from news-studio?
+## 6. The article pipeline, end to end
 
-You should see the seven News Studio tools. If the agent says it has no such tools, go to the troubleshooting table at the bottom.
+1. `news_sources` to add your feeds once, with a weight.
+2. `/article-pipeline` to load the skill, then ask it for one article.
+3. The skill pulls, briefs, picks a same-day story, reads it, drafts it, and runs the checker on the draft.
+4. `wp_setup` once with the site URL, a username and an application password, stored as a file path. After that the skill can create the WordPress draft.
+5. You read the draft, run the detector, and decide about publishing.
+
+## What is proven, and what is not
+
+- **Proven**: the pipeline mechanics, headlessly, against a real feed and a real page, including the draft file and the rule checker. See [skills/article-pipeline/test/README.md](../../skills/article-pipeline/test/README.md).
+- **Not proven**: that Antigravity loads these skills and runs them as documented. Nobody has run that here. It is one manual test, and it is the first thing to do on Friday.
+- **Not proven**: that WordPress publishing works end to end. The draft path is tested without a site; the live path needs your credentials.
 
 ## If it does not work
 
 | What you see | What it means |
 | --- | --- |
-| The tools do not appear at all | The config file has a typo, or the app was not restarted. JSON is unforgiving: one missing comma and the whole file is ignored. |
-| "command not found: node" | The app cannot find Node. Put the full path to Node in `command` instead of just `node`: on macOS try `/usr/local/bin/node` or `/opt/homebrew/bin/node`, on Windows `C:\\Program Files\\nodejs\\node.exe`. |
-| "no reply" or the server shows as failed | The path to the `.mjs` file is wrong. Use the absolute path, with no `~` and no relative folders. |
-| It worked, then stopped after an edit | The file moved, or the path has a space in it and was not quoted. |
+| `/article-pipeline` does nothing | The skill folder is one level too deep, or `SKILL.md` has no front matter. It must sit directly inside `skills/`. |
+| A server shows a cross in `/mcp` | The path is wrong, or `node` is not on the PATH Antigravity uses. Use the absolute path to both. |
+| The tools are there but the skill says a server is missing | The skill checks for its tools first; run `/mcp` and confirm the server is connected, then ask again. |
+| A project `.agents/mcp_config.json` is ignored | The workspace is not trusted, so repository-level MCP configs stay blocked. |
+| Everything works but the draft is empty | The skill writes the draft through `news_draft`, which needs a state directory it can write to. Check the server's own error message; it names the path. |
