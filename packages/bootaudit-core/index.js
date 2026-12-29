@@ -83,6 +83,13 @@ const CLIENTS = [
     label: 'Codex',
     files: [{ path: '~/.codex/config.toml', format: 'toml', key: 'mcp_servers' }],
     project: []
+  },
+  {
+    // KIMI_CODE_HOME moves the user file; the default is the one below.
+    id: 'kimi-code',
+    label: 'Kimi Code',
+    files: [{ path: '~/.kimi-code/mcp.json', format: 'json', key: 'mcpServers' }],
+    project: ['.kimi-code/mcp.json']
   }
 ];
 
@@ -726,7 +733,7 @@ const BOOTAUDIT_TOOLS = [
       type: 'object',
       properties: {
         roots: { type: 'array', items: { type: 'string' }, description: 'Extra project directories to look in, for .mcp.json, .cursor/mcp.json and .vscode/mcp.json. Defaults to the current directory.' },
-        clients: { type: 'array', items: { type: 'string', enum: ['claude-code', 'claude-desktop', 'cursor', 'vscode', 'windsurf', 'codex'] }, description: 'Only look at these clients. Default: all of them.' }
+        clients: { type: 'array', items: { type: 'string', enum: ['claude-code', 'claude-desktop', 'cursor', 'vscode', 'windsurf', 'codex', 'kimi-code'] }, description: 'Only look at these clients. Default: all of them.' }
       },
       additionalProperties: false
     }
