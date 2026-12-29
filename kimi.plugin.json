@@ -1,0 +1,47 @@
+{
+  "name": "mcp-agents",
+  "version": "0.1.0",
+  "description": "Six single-file MCP servers for any agent: news, feeds, JSON, WordPress drafts, YouTube, and an audit of the MCP configs on your machine. No npm, no build step, no configuration.",
+  "keywords": ["mcp", "servers", "news", "rss", "json", "wordpress", "youtube", "audit"],
+  "author": "saptam-labs",
+  "homepage": "https://github.com/saptam-labs/mcp-agents",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "MCP Agents",
+    "shortDescription": "Six single-file MCP servers, plus the skills that go with them",
+    "longDescription": "Six MCP servers that each do one job: pull and rank news feeds and save a draft, read RSS, RDF and Atom, query a large JSON document, turn a text file into a WordPress draft, run a YouTube channel, and boot every MCP server in your configs to report which ones are dead, wasteful or dishonest. Each server is one file with no dependencies, run with node."
+  },
+  "mcpServers": {
+    "news-studio": {
+      "command": "node",
+      "cwd": "./",
+      "args": ["servers/news-studio/news-mcp.mjs"]
+    },
+    "feed-reader": {
+      "command": "node",
+      "cwd": "./",
+      "args": ["servers/feed-reader/feed-mcp.mjs"]
+    },
+    "json-tools": {
+      "command": "node",
+      "cwd": "./",
+      "args": ["servers/json-tools/json-mcp.mjs"]
+    },
+    "wp-drafts": {
+      "command": "node",
+      "cwd": "./",
+      "args": ["servers/wp-drafts/wp-mcp.mjs"]
+    },
+    "youtube-studio": {
+      "command": "node",
+      "cwd": "./",
+      "args": ["servers/youtube-studio/youtube-mcp.mjs"]
+    },
+    "mcp-bootaudit": {
+      "command": "node",
+      "cwd": "./",
+      "args": ["servers/mcp-bootaudit/mcp-bootaudit.mjs"]
+    }
+  }
+}
