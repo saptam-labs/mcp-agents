@@ -1,6 +1,15 @@
 ANTIGEM PLUGINS - WHAT CHANGED
 
+Repository
+
+0.1.0
+- Kimi Code CLI install path: kimi.plugin.json at the repository root declares all six servers as plugin stdio servers (node, cwd "./", script paths relative to the plugin root), plus the three skills in skills/. Install is one command from inside a session: /plugins install https://github.com/saptam-labs/mcp-agents, then /reload. The manifest follows the documented shape and has not been run against a live Kimi session yet.
+- docs/install-kimi-code.md, written for someone who has never edited a JSON file: the plugin route first, then the manual ~/.kimi-code/mcp.json route, then the same troubleshooting table the other guides have.
+
 mcp-bootaudit
+
+0.3.0
+- Kimi Code is the seventh client: ~/.kimi-code/mcp.json and .kimi-code/mcp.json, same mcpServers shape as the others, so a Kimi user's setup is no longer reported as empty. New fixture and three new checks: scan finds the Kimi project config, --clients kimi-code returns only it, and its servers parse. 25 protocol checks and 43 fixture checks, green.
 
 0.2.0
 - Renamed from mcp-doctor, which was the fourth project in a category that already had three: fenil210/mcp-doctor, LSUFN/doctor-mcp-cli and useless-rs/mcpmedic. The name now says what it does: it boots every server your configs name, once, and audits the result.
