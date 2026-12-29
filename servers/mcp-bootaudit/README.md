@@ -56,7 +56,7 @@ Anything that can start a stdio MCP server can run this.
 
 ## What it looks at
 
-Six clients, user and project level:
+Seven clients, user and project level:
 
 | Client | Where |
 | --- | --- |
@@ -66,6 +66,7 @@ Six clients, user and project level:
 | VS Code | the user `mcp.json`, `.vscode/mcp.json` |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` |
 | Codex | `~/.codex/config.toml` |
+| Kimi Code | `~/.kimi-code/mcp.json`, `.kimi-code/mcp.json` |
 
 JSON with comments and trailing commas is accepted, because real configs have them. TOML is read by a small reader that understands `[mcp_servers.name]` tables and says so when it does not understand something.
 
