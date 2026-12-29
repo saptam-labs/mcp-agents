@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "env": {
+      "command": "node",
+      "args": [
+        "${FIXTURES}/servers/env.mjs"
+      ]
+    }
+  }
+}
