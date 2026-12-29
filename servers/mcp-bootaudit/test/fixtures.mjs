@@ -118,12 +118,16 @@ check('its broken server fails', statusOf(entryOf(toml.json, 'missing'), 'binary
 
 // ---------- 4. scan finds project configs ----------
 console.log('scan');
-const scan = run(['--scan', '--root', project, '--clients', 'cursor,claude-code', '--json']);
+const scan = run(['--scan', '--root', project, '--clients', 'cursor,claude-code,kimi-code', '--json']);
 check('scan exits 0', scan.code === 0, 'exit ' + scan.code);
 const paths = scan.json ? scan.json.configs.map((config) => config.path) : [];
 check('scan finds the cursor project config', paths.some((item) => item.endsWith(path.join('.cursor', 'mcp.json'))), paths.join(', '));
 check('scan finds the claude-code project config', paths.some((item) => item.endsWith('.mcp.json')), paths.join(', '));
 check('scan lists the servers in them', scan.json && scan.json.configs.every((config) => Array.isArray(config.servers)), JSON.stringify(scan.json && scan.json.configs).slice(0, 300));
+check('scan finds the kimi-code project config', paths.some((item) => item.endsWith(path.join('.kimi-code', 'mcp.json'))), paths.join(', '));
+const kimiOnly = run(['--scan', '--root', project, '--clients', 'kimi-code', '--json']);
+check('--clients kimi-code returns only the Kimi config', kimiOnly.json && kimiOnly.json.configs.length === 1 && kimiOnly.json.configs[0].client === 'kimi-code' && kimiOnly.json.configs[0].path.endsWith(path.join('.kimi-code', 'mcp.json')), JSON.stringify(kimiOnly.json && kimiOnly.json.configs).slice(0, 300));
+check('the Kimi config parses its servers', kimiOnly.json && kimiOnly.json.configs[0].servers.length === 1 && kimiOnly.json.configs[0].servers[0].name === 'env', JSON.stringify(kimiOnly.json && kimiOnly.json.configs[0].servers).slice(0, 300));
 
 // ---------- 5. the issue this tool exists for ----------
 console.log('issue 6018: npx packages that do not exist');
