@@ -234,7 +234,7 @@ function usage() {
     'Options:',
     '  --config PATH        one config file instead of every config found',
     '  --root DIR           project directory to look in (repeatable)',
-    '  --clients a,b        claude-code, claude-desktop, cursor, vscode, windsurf, codex',
+    '  --clients a,b        claude-code, claude-desktop, cursor, vscode, windsurf, codex, kimi-code',
     '  --offline            do not contact npm or PyPI',
     '  --timeout MS         how long one server may take to answer (default 8000)',
     '  --record-baseline    record the tool list so a later run can report tool drift',
