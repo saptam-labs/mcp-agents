@@ -47,6 +47,7 @@ Each guide is written for someone who has never edited a JSON file: where the fi
 | Antigravity | [docs/install-antigravity.md](docs/install-antigravity.md) |
 | Claude Desktop | [docs/install-claude-desktop.md](docs/install-claude-desktop.md) |
 | Codex | [docs/install-codex.md](docs/install-codex.md) |
+| Kimi Code CLI | [docs/install-kimi-code.md](docs/install-kimi-code.md) |
 | Cursor | [docs/install-cursor.md](docs/install-cursor.md) |
 | AntiGem (Android) | [docs/install-antigem.md](docs/install-antigem.md) |
 | Any other MCP client | [docs/install-any-mcp-client.md](docs/install-any-mcp-client.md) |
