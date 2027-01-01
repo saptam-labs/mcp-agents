@@ -297,11 +297,15 @@ async function wpSetup(args) {
 }
 
 async function wpStatus() {
-  const config = await readConfig();
-  if (!config) {
+  const stored = await readConfig();
+  if (!stored) {
     return { configured: false, note: 'Run wp_setup with site_url, username and app_password or app_password_file first.' };
   }
   try {
+    // The password may live in a file, and readConfig does not load it. Going
+    // through requireConfig is what puts it in the Authorization header; without
+    // this the site answers 401 and the status call blames the user's password.
+    const config = await requireConfig();
     const me = await wpRequest(config, '/users/me?context=edit');
     return {
       configured: true,
@@ -316,7 +320,7 @@ async function wpStatus() {
       note: 'This server only ever creates drafts, whatever the account is allowed to do.'
     };
   } catch (err) {
-    return { configured: true, site_url: config.site_url, username: config.username, reachable: false, error: String((err && err.message) || err) };
+    return { configured: true, site_url: stored.site_url, username: stored.username, password_source: stored.password_source, reachable: false, error: String((err && err.message) || err) };
   }
 }
 
@@ -675,7 +679,7 @@ configure({
   fetch: (url, options) => globalThis.fetch(url, options)
 });
 
-const SERVICE = { name: 'wp-drafts', version: '0.3.0', tools: TOOLS, call: callTool };
+const SERVICE = { name: 'wp-drafts', version: '0.3.1', tools: TOOLS, call: callTool };
 
 // Shared stdio transport. build.mjs injects this into every server bundle, so
 // the protocol handling exists once. The bundle provides:
@@ -829,4 +833,3 @@ process.on('uncaughtException', (err) => {
   process.stderr.write(SERVICE.name + ': ' + String((err && err.message) || err) + '\n');
   process.exit(1);
 });
-
