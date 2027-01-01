@@ -1,11 +1,11 @@
 ---
 name: article-pipeline
-description: Finds a fresh same-day technology story, checks it, writes it in Saptam's voice, and saves it as a WordPress draft. Use when writing, drafting or publishing a tech news article for Business Upturn.
+description: Finds a fresh same-day technology story, checks it, writes it in Saptam's voice, and saves it as a WordPress draft. Use when writing, drafting or publishing a tech news article for a WordPress news site.
 ---
 
 # Article pipeline
 
-A tech news article for Business Upturn, from a story that broke today to a draft on the site. The writing rules are not negotiable and not summarised here: read `references/writing-rules.md` before writing a word, and follow `references/pipeline.md` for the run.
+A tech news article for a news site, from a story that broke today to a draft on the site. The site's address is never written into this repository: the run takes it as an argument. The writing rules are not negotiable and not summarised here: read `references/writing-rules.md` before writing a word, and follow `references/pipeline.md` for the run.
 
 ## Before you start
 
