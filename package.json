@@ -1,0 +1,10 @@
+{
+  "name": "mcp-agents",
+  "version": "0.1.0",
+  "description": "Six single-file MCP servers for any agent: news, feeds, JSON, WordPress drafts, YouTube, and an audit of the MCP configs on your machine. Installed straight from GitHub, no npm publish, no dependencies.",
+  "bin": { "mcp-agents": "bin/mcp-agents.mjs" },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/saptam-labs/mcp-agents.git" },
+  "keywords": ["mcp", "model-context-protocol", "agents", "news", "rss", "json", "wordpress", "youtube"]
+}
