@@ -2,22 +2,28 @@ ANTIGEM PLUGINS - WHAT CHANGED
 
 Repository
 
+0.2.0
+- One line, no clone and no path: `npx -y github:saptam-labs/mcp-agents <server>` starts any of the six servers straight from this repository. package.json declares a single bin, bin/mcp-agents.mjs, which maps the name to the right server file and hands over to it, so nothing is published and no account is needed. Verified by running all six servers from GitHub rather than from a local copy, and by comparing the launcher npm installed against the committed one.
+- docs/install-antigravity.md rewritten around that line, and it now says plainly what does not work: a conversation running in an Antigravity remote VM never reads the local MCP config, so no local command, npx included, can reach it. Marketplace plugins are the only route into a remote session; otherwise that work runs in a Local session.
+- Both this README and pagecard-browser's now carry the rule: every repository we publish installs in one paste. If it cannot, it is not finished.
+
 0.1.0
 - Kimi Code CLI install path: kimi.plugin.json at the repository root declares all six servers as plugin stdio servers (node, cwd "./", script paths relative to the plugin root), plus the three skills in skills/. Install is one command from inside a session: /plugins install https://github.com/saptam-labs/mcp-agents, then /reload. The manifest follows the documented shape and has not been run against a live Kimi session yet.
 - docs/install-kimi-code.md, written for someone who has never edited a JSON file: the plugin route first, then the manual ~/.kimi-code/mcp.json route, then the same troubleshooting table the other guides have.
 
 mcp-bootaudit
 
-0.3.0
-- Kimi Code is the seventh client: ~/.kimi-code/mcp.json and .kimi-code/mcp.json, same mcpServers shape as the others, so a Kimi user's setup is no longer reported as empty. New fixture and three new checks: scan finds the Kimi project config, --clients kimi-code returns only it, and its servers parse. 25 protocol checks and 43 fixture checks, green.
-
 0.2.0
+- Kimi Code is the seventh client: ~/.kimi-code/mcp.json and .kimi-code/mcp.json, same mcpServers shape as the others, so a Kimi user's setup is no longer reported as empty. New fixture and three new checks: scan finds the Kimi project config, --clients kimi-code returns only it, and its servers parse. 25 protocol checks and 43 fixture checks, green. This batch was listed here as 0.3.0; the server has answered 0.2.0 at the handshake since it shipped, so the heading is corrected rather than the code.
 - Renamed from mcp-doctor, which was the fourth project in a category that already had three: fenil210/mcp-doctor, LSUFN/doctor-mcp-cli and useless-rs/mcpmedic. The name now says what it does: it boots every server your configs name, once, and audits the result.
 - The tool names bootaudit_scan, bootaudit_check and bootaudit_fix replace doctor_scan, doctor_check and doctor_fix; the old names are accepted as aliases, and MCP_DOCTOR_STATE is still read when MCP_BOOTAUDIT_STATE is not set.
 - State moves to ~/.mcp-bootaudit and the baseline file to .mcp-bootaudit.json. 25 protocol checks and 40 fixture checks, unchanged and green.
 
 
 YouTube Studio
+
+0.2.0
+- The version the server reports. It is generated from packages/youtube-core by build.mjs and covered by the shared protocol-compliance suite, which 0.1.0 predates. The sixteen tools and the behaviour described under 0.1.0 are unchanged.
 
 0.1.0
 - First release, hardened before shipping: 72 automated checks against a mock Google.
@@ -29,6 +35,9 @@ YouTube Studio
 - audit_channel returns one issue and one fix per line, worst videos first, including videos too long to be Shorts.
 
 News Studio
+
+0.3.0
+- The version the server reports. It is generated from packages/news-core by build.mjs and covered by the shared protocol-compliance suite (21 checks), which the 0.2.0 hardening pass predates. The seven tools and the behaviour described under 0.2.0 are unchanged.
 
 0.2.0
 - Hardened before first install: 43 automated checks against live feeds and a local fixture server.
@@ -46,6 +55,9 @@ News Studio
 - First version: sources, freshness-ranked pull, brief, read, draft, queue and mark.
 
 WordPress Drafts
+
+0.3.0
+- The version the server reports. It is generated from packages/wp-core by build.mjs and covered by the shared protocol-compliance suite (21 checks), which the 0.2.0 hardening pass predates. The five tools and the behaviour described under 0.2.0 are unchanged.
 
 0.2.0
 - Hardened before first install: 35 checks across four mock server behaviours.
@@ -65,6 +77,9 @@ WordPress Drafts
 
 Feed Reader
 
+0.3.0
+- The version the server reports. It is generated from packages/feed-core by build.mjs and covered by the shared protocol-compliance suite (21 checks), which the 0.2.0 hardening pass predates. The three tools and the behaviour described under 0.2.0 are unchanged.
+
 0.2.0
 - Hardened: 21 checks.
 - RSS 1.0 (RDF) supported alongside RSS 2.0 and Atom.
@@ -81,6 +96,9 @@ Feed Reader
 - First version.
 
 JSON Tools
+
+0.3.0
+- The version the server reports. It is generated from packages/json-core by build.mjs and covered by the shared protocol-compliance suite (21 checks), which the 0.2.0 hardening pass predates. The three tools and the behaviour described under 0.2.0 are unchanged.
 
 0.2.0
 - Hardened: 26 checks.
