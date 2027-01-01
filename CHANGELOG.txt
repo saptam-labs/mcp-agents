@@ -2,6 +2,12 @@ ANTIGEM PLUGINS - WHAT CHANGED
 
 Repository
 
+0.3.0
+- article-pipeline: the run now refuses to draft a subject the site already covers. `scripts/site-check.mjs` reads only the public feed and the site's own search, names the post it matched with its link, date and the words the two headlines share, and exits 1 so the draft stops. A check that could not be made exits 2 and is not treated as a pass.
+- article-pipeline: two independent sources are required, recorded in the draft header as `Sources:` with two different domains and a `Second source added:` line saying what the second report carried. A single-source summary now fails the checker.
+- article-pipeline: the checker fails anything other than exactly six H2 sections, so five is a failed draft rather than a note.
+- The AI-detector gate is documented as a handoff, not an automation: the skill stops after the WordPress draft, says the text is unscored and unpublished, and a person runs the detector before anything else happens.
+
 0.2.0
 - One line, no clone and no path: `npx -y github:saptam-labs/mcp-agents <server>` starts any of the six servers straight from this repository. package.json declares a single bin, bin/mcp-agents.mjs, which maps the name to the right server file and hands over to it, so nothing is published and no account is needed. Verified by running all six servers from GitHub rather than from a local copy, and by comparing the launcher npm installed against the committed one.
 - docs/install-antigravity.md rewritten around that line, and it now says plainly what does not work: a conversation running in an Antigravity remote VM never reads the local MCP config, so no local command, npx included, can reach it. Marketplace plugins are the only route into a remote session; otherwise that work runs in a Local session.
