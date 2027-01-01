@@ -2,6 +2,16 @@
 
 These servers speak MCP over stdio: JSON-RPC, one message per line, on stdin and stdout. Any client that can start a command can run them. There is no HTTP endpoint to host and no port to open.
 
+## The one line
+
+```sh
+npx -y github:saptam-labs/mcp-agents news-studio
+```
+
+No clone and no path to type: npm fetches this repository itself, so the only requirement is Node 18 or newer. Swap `news-studio` for `youtube-studio`, `json-tools`, `feed-reader`, `wp-drafts` or `mcp-bootaudit`.
+
+Everything below still works if you would rather keep the files on your own machine, and that is the better route when there is no network at start-up.
+
 ## 1. Check you have Node
 
 Open a terminal and run:
