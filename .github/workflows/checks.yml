@@ -25,6 +25,12 @@ jobs:
       - name: Protocol pass
         run: node servers/mcp-bootaudit/test/spec.mjs
 
+      # wp-drafts runs against a real HTTP site that enforces Basic auth, so a
+      # credential path that breaks is caught here rather than by a user who is
+      # told their password is wrong.
+      - name: WordPress Drafts suite
+        run: node servers/wp-drafts/test/spec.mjs
+
       - name: Fixtures
         run: node servers/mcp-bootaudit/test/fixtures.mjs
 
