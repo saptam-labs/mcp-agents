@@ -37,11 +37,24 @@ news_read { "id": "<id>", "max_chars": 12000 }
 
 Returns the page's readable text, title, HTTP status and character count, and marks the item read. Everything the article asserts comes from this text or from a primary source you open yourself. If the read fails with a 404 or a 500, the item is dead: mark it skipped and pick another.
 
-## 5. Write the draft
+## 5. Check the site before you write a word
+
+```
+node skills/article-pipeline/scripts/site-check.mjs "<a few words of the subject>"
+node skills/article-pipeline/scripts/site-check.mjs --file draft.txt
+```
+
+Set `ARTICLE_SITE` if the site is not the one the script defaults to. Public pages only: the post feed and the site search, no credentials, nothing written. Exit 1 means the story is already on the site, and the result names the post, its link, its date and the words the two headlines share. That is a refusal, not a warning: find an angle the site has not covered, or pick a different story. Exit 2 means the site could not be checked, and an unchecked subject is not a clear one.
+
+## 6. Two sources
+
+Open the first source with `news_read`, then open a second, independent report of the same story. Republished wire copy is not a second source. Both go in the draft header as `Sources:` with two different domains, and the line `Second source added:` says in one sentence what the second report carried that the first did not. No second source, no draft.
+
+## 7. Write the draft
 
 Write the article to a file first, in the plain-text shape `news_draft` expects: a labelled header (headline, source, link, tags, dates, notes) and then the body. The body is the article: no title repeated, no links, no hashtags, subheadings where they help, and a closing section titled "The bottom line".
 
-## 6. Check it before it goes anywhere
+## 8. Check it before it goes anywhere
 
 ```
 node skills/article-pipeline/test/check-article.mjs path/to/draft.txt
