@@ -1,8 +1,29 @@
 # Install the servers and the skills in Antigravity
 
-Antigravity is the client this repository documents first: it is the one he uses, so it is the one where every step below has been written out in full. Nothing in the repository depends on it. The same servers and the same skills work in Claude Code, Codex, Cursor, the AntiGem app, or anything else that can start a stdio server and read a skills folder.
+Antigravity is the client this repository documents first: it is the one in use here, so every step below is written out in full. Nothing in the repository depends on it. The same servers and the same skills work in Claude Code, Codex, Cursor, the AntiGem app, or anything else that can start a stdio server and read a skills folder.
 
-Two things get installed: the **skills** (plain folders of instructions) and the **servers** (one file each, started by Antigravity). You can install either on its own, but the article skill needs news-studio and wp-drafts.
+## The one line
+
+Every server starts with one command, from anywhere, with no clone and no path to type:
+
+```sh
+npx -y github:saptam-labs/mcp-agents news-studio
+```
+
+That is the whole install. Node 18 or newer is the only requirement, and npm fetches the repository itself, so there is no package to publish, no account, and nothing to keep up to date.
+
+Swap the last word for any server:
+
+| Server | Command |
+| --- | --- |
+| News Studio | `npx -y github:saptam-labs/mcp-agents news-studio` |
+| YouTube Studio | `npx -y github:saptam-labs/mcp-agents youtube-studio` |
+| JSON Tools | `npx -y github:saptam-labs/mcp-agents json-tools` |
+| Feed Reader | `npx -y github:saptam-labs/mcp-agents feed-reader` |
+| WordPress Drafts | `npx -y github:saptam-labs/mcp-agents wp-drafts` |
+| mcp-bootaudit | `npx -y github:saptam-labs/mcp-agents mcp-bootaudit` |
+
+Run it with no server name to see that list again.
 
 ## 1. Check you have Node
 
@@ -12,115 +33,81 @@ node --version
 
 You need 18 or newer. If the command is not found, install Node from nodejs.org and open a new terminal.
 
-## 2. Get the files
+## 2. Connect a server
 
-Clone the repository, or download it as a ZIP and unpack it:
+Antigravity keeps its MCP servers in `~/.gemini/config/mcp_config.json`. Three ways in, and the command is the same in all of them.
 
-```sh
-git clone https://github.com/saptam-labs/mcp-agents
-```
-
-Everything below assumes the folder is at `~/mcp-agents`. Use the real path on your machine; the one thing that breaks most installs is a relative path.
-
-## 3. Install the skills
-
-Antigravity reads a skill from a folder containing `SKILL.md`. Two places work:
-
-| Scope | Where | What it means |
-| --- | --- | --- |
-| Every workspace on this machine | `~/.gemini/config/skills/<skill-name>/` | The skill is available in the Antigravity App, IDE and CLI |
-| One project only | `<workspace>/.agents/skills/<skill-name>/` | The skill travels with that folder, and can be committed |
+**From a terminal**, with the Antigravity CLI. The `--` stops `agy` reading `-y` as its own flag:
 
 ```sh
-mkdir -p ~/.gemini/config/skills
-cp -r ~/mcp-agents/skills/article-pipeline ~/.gemini/config/skills/
-cp -r ~/mcp-agents/skills/exam-material ~/.gemini/config/skills/
-cp -r ~/mcp-agents/skills/research ~/.gemini/config/skills/
-```
-
-Check the shape, because Antigravity reads `skills/` one level deep:
-
-```
-~/.gemini/config/skills/
-  article-pipeline/
-    SKILL.md
-    references/writing-rules.md
-    references/pipeline.md
-    test/check-article.mjs
-```
-
-Open Antigravity. Each skill's name and description is read on every turn, and the full `SKILL.md` is loaded when a task matches or when you type the command:
-
-```
-/article-pipeline
-/exam-material
-/research
-```
-
-If the slash command does not appear, the folder is one level too deep or the `SKILL.md` is missing its front matter. That is the first thing to check.
-
-## 4. Connect the servers
-
-Antigravity keeps its MCP servers in `~/.gemini/config/mcp_config.json`. There are three ways in, and the first is the easiest.
-
-**From the app**: Plugins → Installed → MCP Servers → **Add MCP Server (+)** → **+ Custom**, then give it the command and arguments below.
-
-**From a terminal**, with the Antigravity CLI:
-
-```sh
-agy mcp add news-studio node /Users/you/mcp-agents/servers/news-studio/news-mcp.mjs
-agy mcp add wp-drafts  node /Users/you/mcp-agents/servers/wp-drafts/wp-mcp.mjs
-agy mcp add feed-reader node /Users/you/mcp-agents/servers/feed-reader/feed-mcp.mjs
-agy mcp add json-tools  node /Users/you/mcp-agents/servers/json-tools/json-mcp.mjs
-agy mcp add mcp-bootaudit node /Users/you/mcp-agents/servers/mcp-bootaudit/mcp-bootaudit.mjs
+agy mcp add news-studio -- npx -y github:saptam-labs/mcp-agents news-studio
+agy mcp add wp-drafts  -- npx -y github:saptam-labs/mcp-agents wp-drafts
+agy mcp add feed-reader -- npx -y github:saptam-labs/mcp-agents feed-reader
+agy mcp add json-tools -- npx -y github:saptam-labs/mcp-agents json-tools
+agy mcp add mcp-bootaudit -- npx -y github:saptam-labs/mcp-agents mcp-bootaudit
 agy mcp list
 ```
 
-**By editing the file**: open `~/.gemini/config/mcp_config.json` and add an entry per server, with the absolute path to the file:
+**By editing the file**: open `~/.gemini/config/mcp_config.json` and add one entry per server:
 
 ```json
 {
   "mcpServers": {
     "news-studio": {
-      "command": "node",
-      "args": ["/Users/you/mcp-agents/servers/news-studio/news-mcp.mjs"]
+      "command": "npx",
+      "args": ["-y", "github:saptam-labs/mcp-agents", "news-studio"]
     }
   }
 }
 ```
 
-A workspace can have its own `.agents/mcp_config.json`, which applies only inside that folder. If a project config does not load, check that the workspace is trusted: repository-level MCP configs stay blocked in Restricted Mode.
+**In the Antigravity App**: Plugins > Installed > MCP Servers, then **Copy Config File Path** in the MCP Servers header, and add the same entry to that file. The **+ Custom** button in that panel is for remote servers only: it asks for an `https://` address, not a command, so a stdio server is added through the file.
+
+Restart the server from the same panel after an edit, and check the status dot: connected means it started.
+
+## 3. Conversations that run in a remote VM
+
+This is the case that catches people, so it is stated plainly.
+
+Antigravity Remote Agents run the conversation in an isolated, Google-managed cloud machine, not on your own. That machine never reads your local `~/.gemini/config/mcp_config.json`, so **no local command can reach it, and that includes the `npx` line above.** Google's own documentation lists "MCP servers, plugins, and agent skills installed only on your local machine" as unavailable in remote agent sessions, and a Google staff answer on the Antigravity forum says the same: remote agents do not read the local config, and a custom MCP server has to run in a Local project session instead.
+
+What this means in practice:
+
+- **Local session** (the App in a Local project, the IDE, or the CLI): everything above works, including the one line.
+- **Remote Agent session**: only Marketplace plugins are mounted. There is currently no paste, no path and no package that adds a custom MCP server to one. Publish the server as an Antigravity Marketplace plugin, or run that work in a Local session.
+- **Skills** are the exception: a remote session does read `AGENTS.md`, repository skills and uploaded skills, so the skills in this repository can still travel with a remote project.
+
+If you are unsure which kind of conversation you are in, ask the agent to print its working directory. A path under `/home/antigravity` or any cloud home means it is a Remote Agent.
+
+## 4. Install the skills
+
+Antigravity reads a skill from a folder containing `SKILL.md`. Two places work:
+
+| Scope | Where | What it means |
+| --- | --- | --- |
+| Every workspace on this machine | `~/.gemini/config/skills/<skill-name>/` | Available in the App, IDE and CLI |
+| One project only | `<workspace>/.agents/skills/<skill-name>/` | Travels with that folder, and can be committed |
+
+```sh
+git clone --depth 1 https://github.com/saptam-labs/mcp-agents /tmp/mcp-agents
+mkdir -p ~/.gemini/config/skills
+cp -r /tmp/mcp-agents/skills/article-pipeline ~/.gemini/config/skills/
+cp -r /tmp/mcp-agents/skills/exam-material ~/.gemini/config/skills/
+cp -r /tmp/mcp-agents/skills/research ~/.gemini/config/skills/
+```
+
+The servers install in one line; the skills are folders, so they still need those four lines once. Open Antigravity afterwards and type `/article-pipeline`, `/exam-material` or `/research`.
 
 ## 5. Check it worked
 
-In the prompt panel, type `/mcp`. You should see each server with a status: a tick means connected, `initializing...` means it is starting, a cross means it failed. Then ask for a tool by name:
+Ask the agent:
 
-```
-Use news_sources to list the feeds, then news_pull.
-```
+> Which tools do you have from news-studio?
 
-You should see the tool call and its result. If a server shows a cross, the path is wrong, or `node` is not on the PATH Antigravity uses; put the full path to node in `command` instead of `node`.
+You should see the seven News Studio tools. If it says it has none, the status dot in the MCP Servers panel is the first thing to look at.
 
-## 6. The article pipeline, end to end
-
-1. `news_sources` to add your feeds once, with a weight.
-2. `/article-pipeline` to load the skill, then ask it for one article.
-3. The skill pulls, briefs, picks a same-day story, reads it, drafts it, and runs the checker on the draft.
-4. `wp_setup` once with the site URL, a username and an application password, stored as a file path. After that the skill can create the WordPress draft.
-5. You read the draft, run the detector, and decide about publishing.
-
-## What is proven, and what is not
-
-- **Proven**: the pipeline mechanics, headlessly, against a real feed and a real page, including the draft file and the rule checker. See [skills/article-pipeline/test/README.md](../../skills/article-pipeline/test/README.md).
-- **Not proven**: that Antigravity loads these skills and runs them as documented. Nobody has run that here. It is one manual test, and it is the first thing to do on Friday.
-- **Not proven**: that WordPress publishing works end to end. The draft path is tested without a site; the live path needs your credentials.
-
-## If it does not work
-
-| What you see | What it means |
+| Symptom | Cause |
 | --- | --- |
-| `/article-pipeline` does nothing | The skill folder is one level too deep, or `SKILL.md` has no front matter. It must sit directly inside `skills/`. |
-| A server shows a cross in `/mcp` | The path is wrong, or `node` is not on the PATH Antigravity uses. Use the absolute path to both. |
-| The tools are there but the skill says a server is missing | The skill checks for its tools first; run `/mcp` and confirm the server is connected, then ask again. |
-| A project `.agents/mcp_config.json` is ignored | The workspace is not trusted, so repository-level MCP configs stay blocked. |
-| Everything works but the draft is empty | The skill writes the draft through `news_draft`, which needs a state directory it can write to. Check the server's own error message; it names the path. |
+| Server shows an error immediately | Node is older than 18, or there is no network for the first fetch |
+| Works in the IDE, missing in a cloud conversation | That conversation is a Remote Agent; see section 3 |
+| Tools appear but every call fails | The server started and then exited; run the same command in a terminal to see its stderr |
