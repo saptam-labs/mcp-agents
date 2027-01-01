@@ -1,6 +1,6 @@
 {
   "name": "mcp-agents",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Six single-file MCP servers for any agent: news, feeds, JSON, WordPress drafts, YouTube, and an audit of the MCP configs on your machine. Installed straight from GitHub, no npm publish, no dependencies.",
   "bin": { "mcp-agents": "bin/mcp-agents.mjs" },
   "engines": { "node": ">=18" },
