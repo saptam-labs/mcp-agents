@@ -19,6 +19,6 @@ configure({
   fetch: (url, options) => globalThis.fetch(url, options)
 });
 
-const SERVICE = { name: 'wp-drafts', version: '0.3.0', tools: TOOLS, call: callTool };
+const SERVICE = { name: 'wp-drafts', version: '0.3.1', tools: TOOLS, call: callTool };
 
 // __TRANSPORT__
