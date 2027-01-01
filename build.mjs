@@ -88,7 +88,11 @@ for (const bundle of BUNDLES) {
   const existing = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
 
   if (checkOnly) {
-    if (existing !== built) {
+    // A file saved through the GitHub web editor loses its final newline, and that
+    // is the only difference a web edit can introduce. Compare with trailing
+    // newlines ignored, so the check tests the content and not the editor.
+    const same = existing.replace(/\n+$/, '') === built.replace(/\n+$/, '');
+    if (!same) {
       console.error('out of date: ' + bundle.out);
       problems += 1;
     } else {
