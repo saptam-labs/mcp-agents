@@ -88,6 +88,31 @@ if (headline) {
   }
 }
 
+// ---------- two sources, recorded in the header ----------
+const sourcesLine = header.find((line) => /^Sources:\s*/i.test(line));
+const secondLine = header.find((line) => /^Second source(?: added)?:\s*/i.test(line));
+const sourceList = sourcesLine
+  ? sourcesLine.replace(/^Sources:\s*/i, '').split(/[;|,]|\s+/).map((s) => s.trim().toLowerCase()).filter((s) => s.length > 2)
+  : [];
+const distinctSources = new Set(sourceList.map((s) => s.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]));
+if (!sourcesLine) {
+  fail('sources', 'The header has no "Sources:" line. Two independent sources are required, and the header must name both.');
+} else if (distinctSources.size < 2) {
+  fail('sources', 'The header names ' + distinctSources.size + ' source(s): ' + (sourceList.join(', ') || '(none)') + '. Two independent sources are required; a single-source summary is not an article.');
+}
+const secondText = secondLine ? secondLine.replace(/^Second source(?: added)?:\s*/i, '').trim() : '';
+if (!secondLine) {
+  fail('sources', 'The header has no "Second source added:" line. Say what the second source added that the first did not have.');
+} else if (secondText.split(/\s+/).filter(Boolean).length < 5) {
+  fail('sources', 'The "Second source added:" line is empty or a fragment. Say what the second source added, in a sentence.');
+}
+
+// ---------- six sections ----------
+const h2 = bodyLines.filter((line) => /^##\s+\S/.test(line.trim()));
+if (h2.length !== 6) {
+  fail('sections', 'The body has ' + h2.length + ' H2 section(s). The house shape is exactly six.');
+}
+
 // ---------- the body ----------
 const words = bodyText.split(/\s+/).filter(Boolean).length;
 if (words < 400 || words > 600) {
@@ -159,7 +184,9 @@ const report = {
     title_in_body: !failures.some((item) => item.rule === 'title in body'),
     bottom_line: !failures.some((item) => item.rule === 'bottom line'),
     event_time: !failures.some((item) => item.rule === 'event time'),
-    draft_format: !failures.some((item) => item.rule === 'draft format')
+    draft_format: !failures.some((item) => item.rule === 'draft format'),
+    sources: !failures.some((item) => item.rule === 'sources'),
+    sections: !failures.some((item) => item.rule === 'sections')
   },
   failures,
   notes
