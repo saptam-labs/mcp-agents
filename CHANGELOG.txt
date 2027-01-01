@@ -56,6 +56,10 @@ News Studio
 
 WordPress Drafts
 
+0.3.1
+- wp_status no longer blames the password for its own bug. When the application password was stored in a file, status built its request from the saved config without loading the password, so the site answered 401 and the tool told the user their credentials were wrong, on a site where create and list worked a second later. It now goes through the same path that loads the password. Found by pointing the server at a real WordPress 7.2 on SQLite, not at a mock.
+- servers/wp-drafts/test/spec.mjs is new: twelve checks against a real HTTP site that enforces Basic auth, including the regression above. With the bug put back, that check fails with the exact message a user would have seen.
+
 0.3.0
 - The version the server reports. It is generated from packages/wp-core by build.mjs and covered by the shared protocol-compliance suite (21 checks), which the 0.2.0 hardening pass predates. The five tools and the behaviour described under 0.2.0 are unchanged.
 
