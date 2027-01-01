@@ -553,6 +553,79 @@ async function newsMark(args) {
   });
 }
 
+// Is this subject already on the site? Public pages only: the post feed and the
+// site's own search. No credentials, nothing written, nothing changed.
+async function newsSiteCheck(args) {
+  const query = typeof args.query === 'string' ? args.query.trim() : '';
+  const site = typeof args.site === 'string' ? args.site.trim().replace(/\/+$/, '') : '';
+  if (!query) throw new Error('Give a query: a few words of the subject, for example "OpenAI cuts API prices"');
+  if (!/^https?:\/\//i.test(site)) {
+    throw new Error('Give the site to check as a full address, for example https://example.com. Nothing was sent anywhere.');
+  }
+
+  const STOP = new Set(('the a an and or but of for to in on at by with from as is are was were be been being this that these those it its into over after before about against between during under above new says said say will would can could may might not no more most than then them they their his her he she you your we our us also just now today report reports reported according update updates live latest news breaking').split(' '));
+  const wordsOf = (text) => String(text || '')
+    .toLowerCase()
+    .replace(/&#x27;|&#39;|\u2019/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/[^a-z0-9'\s-]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 2 && !STOP.has(word));
+  const decode = (text) => String(text || '')
+    .replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1')
+    .replace(/&#x27;|&#39;|\u2019/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const feed = await fetchText(site + '/feed/');
+  const search = await fetchText(site + '/?s=' + encodeURIComponent(query));
+  const candidates = [];
+  for (const block of (feed.text || '').match(/<item>[\s\S]*?<\/item>/g) || []) {
+    const title = decode((block.match(/<title>([\s\S]*?)<\/title>/) || [])[1]);
+    const link = decode((block.match(/<link>([\s\S]*?)<\/link>/) || [])[1]);
+    const date = decode((block.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1]);
+    if (title) candidates.push({ title: title, link: link, date: date, from: 'feed' });
+  }
+  for (const block of (search.text || '').match(/<h3[^>]*>[\s\S]*?<\/h3>/g) || []) {
+    const title = decode(block.replace(/<[^>]+>/g, ' '));
+    if (title && title.split(/\s+/).length > 3) candidates.push({ title: title, link: '', date: '', from: 'search' });
+  }
+
+  if (!candidates.length) {
+    throw new Error('Could not check the site: the feed and the search page both came back without usable titles (feed HTTP ' + feed.status + ', search HTTP ' + search.status + '). Do not draft an unchecked subject');
+  }
+
+  const queryWords = Array.from(new Set(wordsOf(query)));
+  const matches = [];
+  const seen = new Set();
+  for (const item of candidates) {
+    const titleWords = new Set(wordsOf(item.title));
+    const shared = Array.from(new Set(queryWords.filter((word) => titleWords.has(word))));
+    const jaccard = shared.length / Math.max(1, new Set(queryWords.concat(Array.from(titleWords))).size);
+    if ((shared.length >= 3 || jaccard >= 0.45) && !seen.has(item.title)) {
+      seen.add(item.title);
+      matches.push({ title: item.title, link: item.link, date: item.date, shared: shared, from: item.from });
+    }
+  }
+  matches.sort((a, b) => b.shared.length - a.shared.length);
+
+  return {
+    site: site,
+    query: query,
+    titles_checked: candidates.length,
+    clear: matches.length === 0,
+    matched: matches.slice(0, 5),
+    note: matches.length
+      ? 'The site already covers this. Do not draft it again: find an angle it has not covered, or pick another story.'
+      : 'Nothing on the site covers this subject. Public pages only: the feed and the site search.'
+  };
+}
+
 const HANDLERS = {
   news_sources: newsSources,
   news_pull: newsPull,
@@ -560,7 +633,8 @@ const HANDLERS = {
   news_read: newsRead,
   news_draft: newsDraft,
   news_queue: newsQueue,
-  news_mark: newsMark
+  news_mark: newsMark,
+  news_site_check: newsSiteCheck
 };
 
 // The tool surface, in one place, so the plugin manifest and the stdio server
@@ -762,7 +836,29 @@ const NEWS_TOOLS = [
       ],
       "additionalProperties": false
     }
-  }
+  },
+  {
+    "name": "news_site_check",
+    "description": "Check whether the site already covers a subject before drafting it. Reads only public pages, the post feed and the site's own search: no credentials, nothing written. Returns clear true or the posts that match, with what they share.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "A few words of the subject, for example \"OpenAI cuts API prices\"."
+        },
+        "site": {
+          "type": "string",
+          "description": "The site to check, as a full address, for example https://example.com."
+        }
+      },
+      "required": [
+        "query",
+        "site"
+      ],
+      "additionalProperties": false
+    }
+  },
 ];
 
 async function callTool(name, args) {

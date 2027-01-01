@@ -10,7 +10,7 @@ import os from 'node:os';
 import readline from 'node:readline';
 
 const SERVER_NAME = 'news-studio';
-const SERVER_VERSION = '0.3.0';
+const SERVER_VERSION = '0.3.1';
 
 // __CORE__
 
