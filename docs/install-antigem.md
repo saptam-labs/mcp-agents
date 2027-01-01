@@ -2,6 +2,18 @@
 
 AntiGem is the Android app these servers were built alongside. It can start a server as a **custom MCP server**, per agent, from its settings screen. Nothing here needs a config file.
 
+## The one line
+
+```sh
+npx -y github:saptam-labs/mcp-agents news-studio
+```
+
+No clone and no path to type: npm fetches this repository itself, so the only requirement is Node 18 or newer. Swap `news-studio` for `youtube-studio`, `json-tools`, `feed-reader`, `wp-drafts` or `mcp-bootaudit`.
+
+Everything below still works if you would rather keep the files on your own machine, and that is the better route when there is no network at start-up.
+
+In AntiGem the custom server takes a command and its arguments, so the same line fits: command `npx`, arguments `-y github:saptam-labs/mcp-agents news-studio`. That needs Node inside AntiGem's own terminal (`pkg install nodejs`); downloading the single file is lighter on a phone and needs no network after the first download.
+
 ## 1. Check you have Node
 
 Open a terminal and run:
