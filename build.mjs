@@ -16,6 +16,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const checkOnly = process.argv.includes('--check');
 
 const TRANSPORT = 'servers/_shared/transport.fragment.js';
+const HTTP = 'servers/_shared/http.fragment.js';
 const NODE_HOST = 'servers/_shared/node-host.fragment.js';
 
 const BUNDLES = [
@@ -78,11 +79,13 @@ for (const bundle of BUNDLES) {
     ''
   ].join('\n');
   const transport = fs.readFileSync(path.join(ROOT, TRANSPORT), 'utf8');
+  const http = fs.readFileSync(path.join(ROOT, HTTP), 'utf8');
   const nodeHost = fs.readFileSync(path.join(ROOT, NODE_HOST), 'utf8');
   const built = header
     + template
       .replace('// __CORE__', () => core)
       .replace('// __HOST__', () => nodeHost)
+      .replace('// __HTTP__', () => http)
       .replace('// __TRANSPORT__', () => transport);
   const target = path.join(ROOT, bundle.out);
   const existing = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';

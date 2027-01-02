@@ -52,7 +52,6 @@ const WARN_VIDEO_BYTES = 64 * 1024 * 1024;
 const MAX_THUMB_BYTES = 50 * 1024 * 1024;
 const CHUNK_BYTES = 4 * 1024 * 1024;
 const UPLOAD_BUDGET_MS = 140000;
-const META_TIMEOUT_MS = 25000;
 const TITLE_MAX = 100;
 const PUBLISH_CONFIRM_WORD = 'yes-publish-at-this-time';
 const DELETION_LOG_LIMIT = 50;
@@ -135,25 +134,17 @@ let chain = Promise.resolve();
 
 async function httpRequest(url, options) {
   const opts = options || {};
-  const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : META_TIMEOUT_MS;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : HTTP_POLICY.totalMs;
   let response;
   try {
-    response = await host().fetch(url, {
+    response = await httpFetch(url, {
       method: opts.method || 'GET',
       headers: opts.headers || {},
-      body: opts.body,
-      signal: controller.signal
-    });
+      body: opts.body
+    }, { totalMs: timeoutMs });
   } catch (err) {
-    clearTimeout(timer);
-    if (err && err.name === 'AbortError') {
-      fail('YouTube did not answer within ' + Math.round(timeoutMs / 1000) + ' seconds, so the request was stopped');
-    }
-    fail('Could not reach YouTube: ' + ((err && err.message) || 'the network refused the request'));
+    fail(String((err && err.message) || err));
   }
-  clearTimeout(timer);
   let text = '';
   try {
     text = await response.text();

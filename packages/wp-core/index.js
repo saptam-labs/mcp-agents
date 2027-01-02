@@ -26,7 +26,6 @@ function host() {
 }
 
 const CONFIG_KEY = 'wp_config';
-const TIMEOUT_MS = 20000;
 const DEFAULT_LIST_LIMIT = 10;
 const MAX_LIST_LIMIT = 50;
 const MAX_DRAFT_BYTES = 256 * 1024;
@@ -129,14 +128,11 @@ class WpError extends Error {
 
 async function wpRequest(config, path, options) {
   const settings = options || {};
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let response;
   try {
-    response = await host().fetch(apiBase(config.site_url) + path, {
+    response = await httpFetch(apiBase(config.site_url) + path, {
       method: settings.method || 'GET',
       redirect: 'follow',
-      signal: controller.signal,
       headers: Object.assign({
         authorization: authHeader(config),
         accept: 'application/json',
@@ -145,12 +141,7 @@ async function wpRequest(config, path, options) {
       body: settings.body ? JSON.stringify(settings.body) : undefined
     });
   } catch (err) {
-    if (err && err.name === 'AbortError') {
-      throw new WpError('The site did not answer within ' + TIMEOUT_MS + ' ms', 0);
-    }
-    throw new WpError('Could not reach ' + config.site_url + ': ' + String((err && err.message) || err), 0);
-  } finally {
-    clearTimeout(timer);
+    throw new WpError(String((err && err.message) || err), 0);
   }
 
   const raw = await response.text();

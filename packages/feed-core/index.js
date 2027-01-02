@@ -10,7 +10,6 @@ const HARD_LIMIT = 100;
 const SEEN_CAP = 300;
 const SUMMARY_CHARS = 400;
 const FEED_INDEX_KEY = 'feeds';
-const TIMEOUT_MS = 15000;
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
@@ -152,21 +151,10 @@ async function loadFeed(args) {
     throw new Error('The url must be an absolute http:// or https:// address');
   }
   const limit = clampLimit(args.limit);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let response;
-  try {
-    response = await host().fetch(url.trim(), {
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: { accept: 'application/rss+xml,application/atom+xml,application/rdf+xml,application/xml,text/xml;q=0.9,*/*;q=0.5', 'user-agent': 'antigem-feed-reader/0.3' }
-    });
-  } catch (err) {
-    if (err && err.name === 'AbortError') throw new Error('The feed did not answer within ' + TIMEOUT_MS + ' ms');
-    throw new Error('Could not reach ' + url.trim() + ': ' + String((err && err.message) || err));
-  } finally {
-    clearTimeout(timer);
-  }
+  const response = await httpFetch(url.trim(), {
+    redirect: 'follow',
+    headers: { accept: 'application/rss+xml,application/atom+xml,application/rdf+xml,application/xml,text/xml;q=0.9,*/*;q=0.5', 'user-agent': 'antigem-feed-reader/0.3' }
+  });
   if (!response.ok) throw new Error('The feed returned HTTP ' + response.status);
   const xml = await response.text();
   const parsed = parseFeed(xml, limit, url.trim());

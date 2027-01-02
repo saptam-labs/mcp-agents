@@ -18,7 +18,6 @@ const SEEN_KEY = 'seen';
 const ITEM_CAP = 400;
 const SEEN_CAP = 3000;
 const MAX_SOURCES = 20;
-const FETCH_TIMEOUT_MS = 15000;
 const DEFAULT_MAX_AGE_HOURS = 36;
 const SUMMARY_CHARS = 400;
 const BRIEF_SUMMARY_CHARS = 160;
@@ -225,25 +224,15 @@ function parseFeed(xml, limit) {
 }
 
 async function fetchText(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const response = await host().fetch(url, {
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: {
-        accept: 'application/rss+xml,application/atom+xml,application/xml,text/xml;q=0.9,text/html;q=0.8,*/*;q=0.5',
-        'user-agent': 'antigem-news-studio/0.3'
-      }
-    });
-    const text = await response.text();
-    return { ok: response.ok, status: response.status, url: response.url || url, contentType: (response.headers.get('content-type') || ''), text: text };
-  } catch (err) {
-    if (err && err.name === 'AbortError') throw new Error('The request timed out after ' + FETCH_TIMEOUT_MS + ' ms');
-    throw new Error('The request failed: ' + String((err && err.message) || err));
-  } finally {
-    clearTimeout(timer);
-  }
+  const response = await httpFetch(url, {
+    redirect: 'follow',
+    headers: {
+      accept: 'application/rss+xml,application/atom+xml,application/xml,text/xml;q=0.9,text/html;q=0.8,*/*;q=0.5',
+      'user-agent': 'antigem-news-studio/0.3'
+    }
+  });
+  const text = await response.text();
+  return { ok: response.ok, status: response.status, url: response.url || url, contentType: (response.headers.get('content-type') || ''), text: text };
 }
 
 // ---------- tools ----------
