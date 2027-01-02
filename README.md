@@ -122,7 +122,7 @@ Three skills turn the servers into a workflow, in the open Agent Skills format: 
 
 | Skill | What it does | Servers |
 | --- | --- | --- |
-| [article-pipeline](skills/article-pipeline/SKILL.md) | A fresh same-day story, checked, written to his rules, saved as a WordPress draft | news-studio, wp-drafts |
+| [article-pipeline](skills/article-pipeline/SKILL.md) | A fresh same-day story, checked, written to a fixed set of editorial rules, saved as a WordPress draft | news-studio, wp-drafts |
 | [exam-material](skills/exam-material/SKILL.md) | Exam prep to a teacher's standard: syllabus analysis, weighted notes, worked examples, practice sets | none |
 | [research](skills/research/SKILL.md) | Only what is new since the last check, with every claim sourced | feed-reader, json-tools |
 
