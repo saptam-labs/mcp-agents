@@ -10,6 +10,18 @@ One file, `wp-mcp.mjs`. Copy it anywhere and run it.
 ## Run it
 
 ```sh
+npx -y github:saptam-labs/mcp-agents wp-drafts
+```
+
+Nothing to clone: that fetches this repository and starts this server. It prints nothing and waits, which is the server listening on stdin; send it one request to see the tools:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | npx -y github:saptam-labs/mcp-agents wp-drafts
+```
+
+With the file on your disk, from this folder:
+
+```sh
 node wp-mcp.mjs
 ```
 
