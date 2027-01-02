@@ -25,6 +25,18 @@ and `--fix` turns it into `uvx mcp-server-fetch`, after printing the diff.
 ## Run it
 
 ```sh
+npx -y github:saptam-labs/mcp-agents mcp-bootaudit
+```
+
+Nothing to clone: that fetches this repository and starts this server. It prints nothing and waits, which is the server listening on stdin; send it one request to see the tools:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | npx -y github:saptam-labs/mcp-agents mcp-bootaudit
+```
+
+With the file on your disk, from this folder:
+
+```sh
 node mcp-bootaudit.mjs                        # speak MCP over stdio (the default)
 node mcp-bootaudit.mjs --scan                 # where are my configs, what is in them
 node mcp-bootaudit.mjs --check                # check every server in every config
