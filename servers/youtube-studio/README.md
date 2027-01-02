@@ -12,6 +12,18 @@ This is the one server here that is better on a laptop than a phone: pushing a 4
 ## Run it
 
 ```sh
+npx -y github:saptam-labs/mcp-agents youtube-studio
+```
+
+Nothing to clone: that fetches this repository and starts this server. It prints nothing and waits, which is the server listening on stdin; send it one request to see the tools:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | npx -y github:saptam-labs/mcp-agents youtube-studio
+```
+
+With the file on your disk, from this folder:
+
+```sh
 node youtube-mcp.mjs --client ~/client_secret_xxx.json --token ~/.youtube-studio/token.json
 ```
 
