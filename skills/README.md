@@ -4,7 +4,7 @@ Three skills that turn the servers in this repository into a workflow an agent c
 
 | Skill | What it does | Servers it uses |
 | --- | --- | --- |
-| `article-pipeline` | Finds a fresh same-day tech story, checks it, drafts it in his voice, and publishes it as a WordPress draft | news-studio, wp-drafts |
+| `article-pipeline` | Finds a fresh same-day tech story, checks it, drafts it in that voice, and saves it as a WordPress draft | news-studio, wp-drafts |
 | `exam-material` | Builds exam prep to a teacher's standard: revision notes, worked examples, then practice sets | none (files only) |
 | `research` | Watches feeds, reports only what is new, and answers from sources it can name | feed-reader, json-tools |
 
@@ -41,7 +41,7 @@ Proven, in this repository, by a run that happened:
 Not proven, and marked so wherever it matters:
 
 - That Antigravity loads these skills and behaves as documented. Nobody has run that on a machine here; it needs one manual test.
-- That a model following the skill writes in his voice well enough to pass the AI-detector rule. The checker cannot measure voice, and the detector is a human step.
+- That a model following the skill writes in that voice well enough to pass the AI-detector rule. The checker cannot measure voice, and the detector is a human step.
 - The WordPress side beyond draft creation: publishing on a live site needs his credentials and his call.
 
 ## Layout
@@ -50,7 +50,7 @@ Not proven, and marked so wherever it matters:
 skills/
   article-pipeline/
     SKILL.md                    the instructions an agent follows
-    references/writing-rules.md  his rules, in his terms, with what is settled and what is not
+    references/writing-rules.md  the writing rules, with what is settled and what is not
     references/pipeline.md       the run, step by step, with the tool names
     test/check-article.mjs       the mechanical checks, runnable
     test/README.md               what the proof run did and did not show
