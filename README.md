@@ -12,6 +12,14 @@ npx -y github:saptam-labs/mcp-agents news-studio
 
 No clone, no absolute path, no npm account: npm fetches this repository itself and starts the server you name. Swap `news-studio` for `youtube-studio`, `json-tools`, `feed-reader`, `wp-drafts` or `mcp-bootaudit`.
 
+Run that in a terminal and it prints nothing and waits. That is the server listening on stdin, not a failure. To watch it answer, send it one request:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | npx -y github:saptam-labs/mcp-agents news-studio
+```
+
+It comes back with every tool the server offers and the schema for each, which is exactly what an agent sees when it connects.
+
 **The rule for every repository we publish: it installs in one paste. If it cannot, it is not finished.**
 
 The guides below show how to put that line into each agent, and cover the skills, which are folders rather than commands. Cloning and running the files directly still works and is documented in each guide, for anyone who wants the files on their own disk.
