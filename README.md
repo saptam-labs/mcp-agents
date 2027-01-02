@@ -1,6 +1,6 @@
 # MCP servers for AI agents
 
-Six small MCP servers that give an AI agent something real to do: read feeds, save drafts, query a JSON blob, run a YouTube channel, or boot every server in your own MCP configs and report which ones are dead, wasteful or dishonest. Each one is a single file. Node 18 or newer is the only requirement: no npm, no build step, no configuration.
+Six small MCP servers that give an AI agent something real to do: read feeds, save drafts, query a JSON blob, run a YouTube channel, or boot every server in your own MCP configs and report which ones are dead, wasteful or dishonest. Each server ships as one self-contained file an agent can start. Node 18 or newer is the only requirement: no npm install, nothing to build on your side, no configuration.
 
 They run on a laptop, a server or a phone, and in any MCP client: Antigravity, Claude Desktop, Codex, Cursor, AntiGem, or anything else that can start a stdio MCP server. Antigravity is documented first because it is the one in use here; nothing in the repository depends on it.
 
@@ -45,7 +45,7 @@ Two need a setting to work: WordPress Drafts needs your site and an application 
 
 ## Or keep the files
 
-Every server is a single file with no dependencies, so a clone still works and is the better route when there is no network at start-up. You do not need an agent to see it work:
+Every server ships as one self-contained file with no dependencies, so a clone still works and is the better route when there is no network at start-up. You do not need an agent to see it work:
 
 ```sh
 git clone https://github.com/saptam-labs/mcp-agents
