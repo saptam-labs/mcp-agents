@@ -1,6 +1,9 @@
 ANTIGEM PLUGINS - INSTALL GUIDE
 
-Seven plugins, installed one at a time, in this order. Each ZIP is its own install and the folder name must match exactly. None publishes anything, needs a paid service, or carries a key.
+Five plugins, installed one at a time, in this order. Each ZIP is its own install and the folder name must match exactly. None publishes anything, needs a paid service, or carries a key.
+
+WHERE THE ZIP IS
+Every ZIP sits at the top of this repository, next to this file, and each section below has its direct link. Tap the link and the download starts; install that file in AntiGem.
 
 
 IF AN INSTALL FAILS
@@ -14,34 +17,35 @@ A tool call that fails: tap Reload on the card, try once. Still failing, tell me
 
 1. NEWS STUDIO (0.2.0)
 ZIP news-studio.zip   folder news-studio
+Download: https://github.com/saptam-labs/mcp-agents/raw/main/news-studio.zip
 Does: pulls your feeds, keeps what is new, ranks by freshness, reads one item, saves a finished draft as a plain text file. It writes the drafts that plugin 2 reads.
 Check: add a feed with news_sources, then news_pull. Items back with ages means it works.
 
 
 2. WORDPRESS DRAFTS (0.2.0)
 ZIP wp-drafts.zip   folder wp-drafts
+Download: https://github.com/saptam-labs/mcp-agents/raw/main/wp-drafts.zip
 Does: takes a saved draft and creates it on the site as a draft. Never publishes; you press publish.
 Check: wp_setup, then wp_status. Reachable with your name means connected.
 
 
-3. PHONE FILES (0.2.0)
-
-4. FEED READER (0.2.0)
+3. FEED READER (0.2.0)
 ZIP feed-reader.zip   folder feed-reader
+Download: https://github.com/saptam-labs/mcp-agents/raw/main/feed-reader.zip
 Does: any RSS or Atom feed as a list, plus a check for what is new.
 Check: fetch_feed on a feed you read. Titles and dates back means it works.
 
 
-5. WEBPAGE READER (0.2.0)
-
-6. JSON TOOLS (0.2.0)
+4. JSON TOOLS (0.2.0)
 ZIP json-tools.zip   folder json-tools
+Download: https://github.com/saptam-labs/mcp-agents/raw/main/json-tools.zip
 Does: one field out of a big JSON document, or just its shape.
 Check: json_validate on {"a":1}  Valid means it works.
 
 
-7. YOUTUBE STUDIO (0.1.0)
+5. YOUTUBE STUDIO (0.1.0)
 ZIP youtube-studio.zip   folder youtube-studio
+Download: https://github.com/saptam-labs/mcp-agents/raw/main/youtube-studio.zip
 Does: your channel from the agent. Channel totals, search your videos, upload a Short as private, edit title, description and tags, set a thumbnail, schedule a publish time, delete one video, and an audit that lists what to fix.
 Check: auth_setup, then auth_begin, then auth_check. It names your channel when it is connected.
 Setup: this one needs a Google connection before it works, and it is free with no card. Open the plugin's skill "Connecting YouTube" and follow it step by step; it takes about five minutes and it is done once.
